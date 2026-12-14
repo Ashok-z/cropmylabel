@@ -4,6 +4,18 @@ export function turnClockwise(r) {
   return { x: Math.max(0, 1 - r.y - r.h), y: r.x, w: r.h, h: r.w };
 }
 
+// Only auto-fit on initial import. Never override subsequent manual turns.
+// Starting from PDF.js's own viewport preserves page-level rotation metadata.
+export function initialCrop(view, det, rotation) {
+  const {x,y,w,h} = det;
+  const autoTurned = !det.blank && !det.multi && w * view.width > 1.15 * h * view.height;
+  if (!autoTurned) return {rect: {x,y,w,h}, rot: rotation, autoTurned};
+  return {
+    rect: {x: y, y: Math.max(0, 1 - x - w), w: h, h: w},
+    rot: (rotation + 270) % 360, autoTurned
+  };
+}
+
 export function placement(view, rect, width, height) {
   const w = view.width * rect.w;
   const h = view.height * rect.h;

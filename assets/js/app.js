@@ -1,4 +1,4 @@
-import {framedLabels, turnClockwise, placement} from './geometry.mjs';
+import {framedLabels, turnClockwise, placement, initialCrop} from './geometry.mjs';
 
 // Pin the main module, worker and supporting assets to one distribution.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
@@ -9,7 +9,7 @@ let pdfjsLib;
   var $ = function (id) { return document.getElementById(id); };
 
   // ---- usage analytics (Umami, privacy-friendly) ----
-  // No-op until the Umami script tag is added; events carry COUNTS ONLY —
+  // Events carry aggregate counts and paper sizes only —
   // never file names, page content, or anything from the user's PDFs.
   function track(name, data) {
     try {
@@ -66,7 +66,7 @@ let pdfjsLib;
 
   var MIN_SIZE = 0.03; // min crop-box edge, normalized units
 
-  var state = { docs: [], pages: [], current: 0, srcSeq: 0 };
+  var state = { loaders: [], pages: [], current: 0, srcSeq: 0 };
   // pages[i] = { page, wPt, hPt,
   //   rect:{x,y,w,h} normalized 0..1 (y-down) in the page's ROTATED frame,
   //   rot: 0|90|180|270, blank: bool, extra: bool, thumb,
@@ -80,9 +80,9 @@ let pdfjsLib;
   }
 
   function resetAll() {
-    state.docs.forEach(doc => doc.destroy().catch(() => {}));
+    state.loaders.forEach(task => task.destroy().catch(() => {}));
     disposePrintFrame();
-    state.docs = [];
+    state.loaders = [];
     state.pages = [];
     state.current = 0;
     state.srcSeq = 0;
@@ -119,7 +119,15 @@ let pdfjsLib;
   function initIntake() {
     var dropZone = $('dropZone'), fileInput = $('fileInput'), browseBtn = $('browseBtn');
     browseBtn.addEventListener('click', function (e) { e.stopPropagation(); fileInput.click(); });
-    dropZone.addEventListener('click', function () { fileInput.click(); });
+    dropZone.addEventListener('click', e => {
+      if (e.target !== fileInput) fileInput.click();
+    });
+    dropZone.addEventListener('keydown', e => {
+      if (e.target === dropZone && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
     ['dragover', 'dragenter'].forEach(function (ev) {
       dropZone.addEventListener(ev, function (e) { e.preventDefault(); dropZone.classList.add('drag'); });
     });
@@ -231,18 +239,17 @@ let pdfjsLib;
     try {
       for (let i = 1; i <= doc.numPages; i++) {
         const page = await doc.getPage(i);
-        const rot = page.rotate;
-        const det = await autoDetect(page, rot);
-        const thumb = await renderThumb(page, rot);
-        const {x, y, w, h} = det;
-        pages.push({page, rect: {x,y,w,h}, rot, blank: det.blank,
+        const det = await autoDetect(page, page.rotate);
+        const crop = initialCrop(page.getViewport({scale: 1}), det, page.rotate);
+        const thumb = await renderThumb(page, crop.rot);
+        pages.push({page, ...crop, blank: det.blank,
           extra: det.extra, multi: !!det.multi, reviewed: false, thumb, srcId, src: base});
       }
     } catch (err) {
-      doc.destroy().catch(() => {});
+      loading.destroy().catch(() => {});
       return {error: 'could not render all pages'};
     }
-    state.docs.push(doc);
+    state.loaders.push(loading);
     for (const page of pages) state.pages.push(page);
     return { pages: pages.length };
   }
@@ -418,7 +425,7 @@ let pdfjsLib;
 
   async function renderThumb(page, rot) {
     var base = page.getViewport({ scale: 1, rotation: rot || 0 });
-    var scale = 150 / base.width;
+    var scale = Math.min(150 / base.width, 400 / base.height);
     var viewport = page.getViewport({ scale: scale, rotation: rot || 0 });
     var canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.ceil(viewport.width));
@@ -468,7 +475,7 @@ let pdfjsLib;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var v1 = p.page.getViewport({ scale: 1, rotation: p.rot });
     p.wPt = v1.width; p.hPt = v1.height;
-    var scale = (cssW * dpr) / p.wPt;
+    var scale = Math.min((cssW * dpr) / p.wPt, 4096 / p.hPt);
     var viewport = p.page.getViewport({ scale: scale, rotation: p.rot });
     var canvas = $('previewCanvas');
     canvas.width = Math.max(1, Math.ceil(viewport.width));
@@ -482,6 +489,7 @@ let pdfjsLib;
     drawOverlay();
     var label = 'Page ' + (i + 1) + ' of ' + state.pages.length;
     if (p.rot) label += ' \u00b7 ' + p.rot + '\u00b0';
+    if (p.autoTurned) label += ' · auto-turned';
     if (p.blank) label += ' \u00b7 blank';
     $('pageLabel').textContent = label;
     Array.prototype.forEach.call($('pageList').children, function (el, idx) {
@@ -505,6 +513,8 @@ let pdfjsLib;
         msg = ($('skipBlank') && $('skipBlank').checked)
           ? 'Blank page detected \u2014 it will be skipped on export.'
           : 'Blank page detected \u2014 it will be exported as a blank page.';
+      } else if (p.rect.w * p.wPt > p.rect.h * p.hPt * 1.15) {
+        msg = 'This area is wider than it is tall. Rotate it to fill more of the label paper.';
       } else if (p.extra) {
         msg = 'Detected extra content outside the label \u2014 drag the blue box to adjust if needed.';
       }
@@ -705,6 +715,7 @@ let pdfjsLib;
       setStatus('Rotating page ' + (state.current + 1) + '…');
       p.thumb = await renderThumb(p.page, angle);
       p.rot = angle;
+      p.autoTurned = false;
       p.rect = turnClockwise(p.rect);
       renderPageList();
       await selectPage(state.current);
@@ -845,8 +856,11 @@ let pdfjsLib;
       $('outputHint').textContent = sz.hint;
       $('btnDownload').textContent = 'Download ' + sz.shortName + ' PDF';
     }
-    sel.addEventListener('change', sync);
-    $('skipBlank').addEventListener('change', updatePageHint);
+    sel.addEventListener('change', () => { sync(); setStatus(''); });
+    $('skipBlank').addEventListener('change', () => {
+      updatePageHint();
+      setStatus($('skipBlank').checked ? 'Blank pages will be skipped.' : 'Blank pages will be included.');
+    });
     sync();
   }
 

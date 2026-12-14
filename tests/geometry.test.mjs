@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {framedLabels, placement, turnClockwise} from '../assets/js/geometry.mjs';
+import {framedLabels, placement, turnClockwise, initialCrop} from '../assets/js/geometry.mjs';
 
 const W = 830, H = 1170;
 function sheet(boxes, footerY) {
@@ -48,4 +48,15 @@ test('fit without stretching and translate the selected area to the right origin
   assert.equal(fit.scale,4);
   assert.deepEqual(fit.transform,[1,0,0,1,-600,-300]);
   assert.deepEqual([fit.left,fit.top,fit.width,fit.height],[0,100,1200,1600]);
+});
+
+test('a sideways label fills portrait stock and the first manual turn restores its original crop', () => {
+  const view = {width: 842, height: 595};
+  const rect = {x: 0.25, y: 0.125, w: 0.5, h: 0.375};
+  const fit = initialCrop(view, rect, 90);
+  assert.equal(fit.rot, 0);
+  assert.deepEqual(turnClockwise(fit.rect), rect);
+  assert.equal(initialCrop(view, {...rect, multi:true}, 90).rot, 90);
+  assert.equal(initialCrop(view, {...rect, blank:true}, 90).rot, 90);
+  assert.equal(initialCrop(view, {...rect, w:0.125}, 90).rot, 90);
 });
