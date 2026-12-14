@@ -48,7 +48,7 @@
       "name": "Can I print two labels from one sheet?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Each sheet produces one output page. Select the first label and download it, then move the box to the other label and download again. Save the files separately."
+        "text": "If the tool finds two to four framed labels, check the count and choose Split. Each label gets its own page, left to right and top to bottom. If a frame is missed, select and download each label separately."
       }
     }
   ]
@@ -98,6 +98,7 @@
           <button class="btn" id="btnAdd" type="button">Add more PDFs</button>
           <button class="btn" id="btnReset" type="button">Start over</button>
         </div>
+        <p id="splitNote" class="hint" hidden>Undo all splits to use Auto-detect all or Copy to all. Each split label has its own crop.</p>
         <div class="tool-layout">
           <div>
             <div class="page-list" id="pageList" aria-label="Pages"></div>
@@ -109,6 +110,8 @@
               <span class="hint">Drag the blue box to move it · drag a corner dot to resize</span>
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
+            <button type="button" class="btn primary" hidden id="btnSplit">Split sheet</button>
+            <button type="button" class="btn" hidden id="btnUndoSplit">Undo split for this sheet</button>
             <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
             <div class="comparison">
               <div>
@@ -167,7 +170,7 @@
       <h3>Why does my label still look small?</h3>
       <p>Check the output preview for a receipt or wide margins. Move the blue corners closer to the label, keep the barcode clear, and match the printer paper size to the PDF.</p>
       <h3>Can I print two labels from one sheet?</h3>
-      <p>Each sheet produces one output page. Select the first label and download it, then move the box to the other label and download again. Save the files separately.</p>
+      <p>If the tool finds two to four framed labels, check the count and choose Split. Each label gets its own page, left to right and top to bottom. If a frame is missed, select and download each label separately.</p>
       <p>For more help, see the <a href="/how-to.html">thermal printing guide</a> or use the <a href="/">general PDF label cropper</a>.</p>
     </section>
   </main>

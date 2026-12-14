@@ -357,3 +357,7 @@ ul.tight li, ol.tight li { margin-bottom: 0.5rem; }
   .review-label input { width: 1.25rem; height: 1.25rem; vertical-align: middle; }
   .comparison { padding: .6rem; }
 }
+
+#btnSplit, #btnUndoSplit { margin: .4rem 0 .8rem; }
+#splitNote { margin-bottom: .5rem; }
+#btnCopyAll:disabled, #btnDetectAll:disabled { cursor: not-allowed; }

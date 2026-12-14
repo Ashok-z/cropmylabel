@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {framedLabels, placement, turnClockwise, initialCrop} from '../assets/js/geometry.mjs';
+import {readingOrder, framedLabels, placement, turnClockwise, initialCrop} from '../assets/js/geometry.mjs';
 
 const W = 830, H = 1170;
 function sheet(boxes, footerY) {
@@ -70,4 +70,14 @@ test('two labels sharing a border still require review in both orientations', ()
   ]) assert.equal(sheet(boxes)?.multi,true);
   // A single landscape frame without a divider remains one label.
   assert.equal(sheet([[20,20,600,400]]).multi,false);
+});
+
+test('split frames follow rows despite small offsets and retain distinct bounds', () => {
+  const boxes = [[20,24,360,540],[430,20,360,540],[20,600,360,540],[430,600,360,540]];
+  const r = sheet(boxes);
+  assert.deepEqual(r.parts, boxes.map(([x,y,w,h]) => ({x:x/W,y:y/H,w:w/W,h:h/H})));
+  const rotated = r.parts.map(turnClockwise);
+  assert.deepEqual(readingOrder(rotated), [rotated[2],rotated[0],rotated[3],rotated[1]]);
+  assert.equal(sheet(boxes.slice(0,1)).parts.length,0);
+  assert.equal(sheet([[20,20,360,540],[380,20,360,540]]).parts.length,2);
 });
