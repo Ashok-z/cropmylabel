@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to Print a Shipping Label on a 4×6 Thermal Printer (Step by Step)</title>
-  <meta name="description" content="Step-by-step guide to printing shipping labels on a 4×6 thermal printer: correct paper size, scaling settings, and fixes for labels that print too small, get cut off, or won't scan.">
+  <title>Shipping Label Printing Too Small? 4×6 PDF Guide &amp; Test Print</title>
+  <meta name="description" content="Fix a tiny or clipped shipping label. Compare crops, choose 4×6 or 100 × 150 mm paper and check print scaling with a free test PDF.">
   <link rel="canonical" href="https://cropmylabel.com/how-to.html">
   <meta property="og:type" content="article">
-  <meta property="og:title" content="How to Print a Shipping Label on a 4×6 Thermal Printer">
-  <meta property="og:description" content="Paper size, scaling, and troubleshooting for 4×6 thermal label printing — Rollo, Dymo, Munbyn and similar printers.">
+  <meta property="og:title" content="Shipping Label Printing Too Small? 4×6 PDF Guide &amp; Test Print">
+  <meta property="og:description" content="Fix a tiny or clipped shipping label. Compare crops, choose 4×6 or 100 × 150 mm paper and check print scaling with a free test PDF.">
   <meta property="og:url" content="https://cropmylabel.com/how-to.html">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/assets/css/styles.css">
@@ -30,52 +30,74 @@
   </header>
 
   <main class="container">
-    <h1>How to Print a Shipping Label on a 4×6 Thermal Printer</h1>
-    <p class="lead">If your shipping label prints tiny in the corner, gets cut off, or the barcode won't scan, the culprit is almost always paper-size scaling — not your printer. Follow these steps once and it stays fixed.</p>
+    <h1>How to print a shipping label at 4×6 without shrinking it</h1>
+    <p class="lead">Check the PDF preview first. If the label looks tiny there, fix the crop. If the preview looks right but the print is small, check paper size and scaling.</p>
+    <nav class="guide-links" aria-label="Guide sections">
+      <a href="#crop">Check the crop</a>
+      <a href="#paper">Match the paper</a>
+      <a href="#test-print">Print a test PDF</a>
+    </nav>
 
-    <h2>The 4 steps</h2>
-    <ol class="tight">
-      <li>
-        <strong>Download your label as a PDF</strong> from your marketplace or carrier (Amazon, Etsy, eBay, Vinted, Shopify, DHL, UPS, USPS, FedEx). If the only options are A4 or Letter, that's fine — step 2 handles it.
-      </li>
-      <li>
-        <strong>Crop it to 4×6.</strong> Open the <a href="/">free label cropper</a>, drop in your PDF, check the auto-detected crop box, and download the 4×6&nbsp;inch version. This removes the single biggest cause of mis-sized prints: an A4 page being squeezed onto 4×6 stock.
-      </li>
-      <li>
-        <strong>Set the paper size to 4×6 in (101.6×152.4&nbsp;mm) and scaling to 100%.</strong> In the print dialog:
-        <ul>
-          <li><strong>Paper size:</strong> 4"×6" (101.6×152.4&nbsp;mm — some drivers list it as 100×150&nbsp;mm, a slightly smaller size)</li>
-          <li><strong>Scale:</strong> 100% / "Actual size" — turn <em>off</em> "Fit to page", "Shrink to fit", or "Fit to printable area"</li>
-          <li><strong>Orientation:</strong> Portrait, unless your label is visibly landscape</li>
-        </ul>
-        Most thermal printers (Rollo, Dymo, Munbyn and similar) have no screen — every setting lives in your computer's print dialog or the vendor's app. On Windows: Settings → Devices → Printers → your printer → Printing preferences → paper size 4×6. On Mac: print dialog → Paper Size → 4×6. In Chrome: print → More settings → Paper size.
-      </li>
-      <li>
-        <strong>Print one test label and scan the barcode</strong> with your phone before running the whole batch. If it scans, you're done — these settings persist.
-      </li>
-    </ol>
+    <h2 id="crop">1. Is the receipt still inside the crop?</h2>
+    <p>On A4 or Letter paper, a shipping label may share the page with a receipt. If the crop includes both, the printer has to fit both onto one small label.</p>
+    <figure class="crop-example">
+      <svg viewBox="0 0 360 186" role="img" aria-labelledby="example-title example-desc">
+        <title id="example-title">A full sheet and two possible 4×6 results</title>
+        <desc id="example-desc">Including the receipt shrinks the label. Selecting only the label fills the output while preserving the barcode margins.</desc>
+        <defs>
+          <g id="sample-label" fill="#14223b">
+            <rect width="80" height="120" rx="2" stroke="#14223b" fill="white"/>
+            <path d="M7 11h37v5H7zM7 25h63v2H7zM7 41h33v4H7zM7 49h51v3H7zM7 56h46v3H7zM7 72h66v1H7z"/>
+            <path d="M11 87v20m4-20v20m3-20v20m7-20v20m5-20v20m11-20v20m4-20v20m6-20v20m9-20v20m8-20v20" stroke="#14223b" stroke-width="2"/>
+            <path d="M22 87v20m14-20v20m19-20v20m9-20v20" stroke="#14223b" stroke-width="4"/>
+          </g>
+          <path id="receipt" d="M0 0h78M0 8h55M0 16h68M0 24h35" stroke="#64748b" stroke-width="3"/>
+        </defs>
+        <g fill="white" stroke="#94a3b8">
+          <rect x="10" y="9" width="99" height="140" rx="3"/>
+          <rect x="138" y="16" width="84" height="126" rx="3"/>
+          <rect x="260" y="16" width="84" height="126" rx="3"/>
+        </g>
+        <use href="#sample-label" transform="translate(19 18) scale(.56)"/>
+        <use href="#receipt" transform="translate(19 123) scale(.55)"/>
+        <use href="#sample-label" transform="translate(158 20) scale(.55)"/>
+        <use href="#receipt" transform="translate(158 122) scale(.55)"/>
+        <use href="#sample-label" transform="translate(263 20) scale(.97)"/>
+        <g font-size="11" font-weight="700" text-anchor="middle">
+          <text x="59" y="171" fill="#475569">Original sheet</text>
+          <text x="180" y="171" fill="#92400e">Receipt included</text>
+          <text x="302" y="171" fill="#166534">Label only</text>
+        </g>
+      </svg>
+      <figcaption>Keep the address, postage, routing marks and white space around each barcode. Leave the receipt outside the blue box.</figcaption>
+    </figure>
+    <p>Open the <a href="/">PDF cropper</a> or the <a href="/vinted-shipping-label-4x6/">Vinted label tool</a>. Drag a blue corner and watch the output change. If the original PDF is already the correct size and contains only the label, print it directly.</p>
+    <h3 id="multiple">Two or more labels on one sheet</h3>
+    <p>For two to four framed labels, check that the detected count matches the sheet. Choose <strong>Split</strong> and inspect the pages from left to right, then top to bottom. If a label is missing, undo the split and select each label manually for separate downloads.</p>
 
-    <h2>Troubleshooting</h2>
+    <h2 id="paper">2. Match the PDF and printer to your roll</h2>
+    <p>Read the size on the roll or its packaging. The two common sizes differ by 1.6 mm in width and 2.4 mm in height.</p>
+    <ul class="tight">
+      <li><strong>4×6 inch stock</strong> measures 101.6 × 152.4 mm. Select 4×6 in for both PDF output and printer paper.</li>
+      <li><strong>100 × 150 mm stock</strong> is slightly smaller. Select 100 × 150 mm in both places.</li>
+    </ul>
+    <p>Print one page per sheet at <strong>Actual size</strong> or <strong>100%</strong>. Disable automatic fitting. If the print preview clips an edge, stop and check the selected paper and printer margins. See <a href="https://helpx.adobe.com/acrobat/desktop/print-documents/set-up-and-print-pdfs/page-size.html">Adobe’s guide to PDF print sizing</a>.</p>
 
-    <h3>Label prints too small (tiny, in the corner)</h3>
-    <p>This is the classic symptom of an A4/Letter PDF printed on 4×6 stock, or "Fit to page" shrinking everything. Fix: crop the PDF to 4×6 first, then print with paper size 4×6 and scale at 100%.</p>
-
-    <h3>Label is cut off at the edges</h3>
-    <p>Paper-size mismatch: the printer thinks the stock is 4×6 but the PDF page is still A4/Letter, so content outside the 4×6 area is clipped. Fix: use the cropped 4×6 PDF <em>and</em> set the paper size to 4×6 — both must match.</p>
-
-    <h3>Barcode prints but won't scan</h3>
-    <p>Scaling is the usual suspect: when a label is shrunk to fit, the bars get thinner than the scanner's minimum and the bar/space ratio breaks. Fix: reprint from the cropped PDF at exactly 100% scale. If it still fails, raise the printer's print density/darkness one notch — faint bars also fail to scan.</p>
-
-    <h3>Label prints sideways</h3>
-    <p>Orientation mismatch between the PDF and the printer setting. Fix: match the orientation to the label (most shipping labels are portrait) in the print dialog.</p>
-
-    <h3>Blank label feeds between prints</h3>
-    <p>The printer needs calibration for the new stock. Fix: with labels loaded, press and hold the feed button until it feeds correctly (check your model's manual — on most Rollo/Dymo-style printers it's a 3–5 second hold).</p>
-
-    <h3>Prints fine from one app but not another</h3>
-    <p>Paper-size and scaling settings are per-application on most systems. Fix: set 4×6 + 100% in each app you print from (browser, PDF reader, shipping software).</p>
-
-    <p>Still stuck on the cropping step? <a href="/">Crop your label to 4×6 here — free, no upload, no watermark.</a></p>
+    <section id="test-print" class="test-print">
+      <h2>3. Check print scale with a 50 mm square</h2>
+      <p>Choose the PDF for your roll and print it directly from the same app you use for labels. Skip the cropper for this test.</p>
+      <div class="btn-row">
+        <a class="btn primary" href="/assets/print/scale-4x6.pdf" download>4×6 in test PDF</a>
+        <a class="btn" href="/assets/print/scale-100x150.pdf" download>100 × 150 mm test PDF</a>
+      </div>
+      <p>Measure the printed square horizontally and vertically from line center to line center. Both sides should measure 50 mm. If you measure 47.5 mm on both sides, the print is at 95% scale. Check for a fit or shrink option.</p>
+      <p>If the square is correct but the outer frame is clipped, check the printable area and paper alignment. The frame sits 5 mm inside each edge.</p>
+    </section>
+    <h2>What if the barcode still won’t scan?</h2>
+    <p>Compare the print with the original PDF. Look for missing bars, smudges or a cut-off white border. Download the original file again if it looks blurry. Check the printer’s instructions for media and darkness settings, then test one label before printing a batch.</p>
+    <h3>The print is sideways or feeds an extra blank label</h3>
+    <p>Rotate the label in the cropper if the output preview is sideways. If the PDF looks correct, check orientation in the print dialog. For extra blank labels, check the PDF page count, then follow your printer’s calibration instructions for the loaded stock.</p>
+    <p><a href="/">Return to the shipping label cropper</a></p>
   </main>
 
   <footer class="site-footer">
