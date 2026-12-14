@@ -60,3 +60,14 @@ test('a sideways label fills portrait stock and the first manual turn restores i
   assert.equal(initialCrop(view, {...rect, blank:true}, 90).rot, 90);
   assert.equal(initialCrop(view, {...rect, w:0.125}, 90).rot, 90);
 });
+
+test('two labels sharing a border still require review in both orientations', () => {
+  for (const boxes of [
+    [[20,20,360,540],[380,20,360,540]],
+    [[20,20,360,540],[20,559,360,540]],
+    [[20,20,540,360],[20,380,540,360]],
+    [[20,20,240,360],[260,20,240,360]]
+  ]) assert.equal(sheet(boxes)?.multi,true);
+  // A single landscape frame without a divider remains one label.
+  assert.equal(sheet([[20,20,600,400]]).multi,false);
+});
