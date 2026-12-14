@@ -361,3 +361,16 @@ ul.tight li, ol.tight li { margin-bottom: 0.5rem; }
 #btnSplit, #btnUndoSplit { margin: .4rem 0 .8rem; }
 #splitNote { margin-bottom: .5rem; }
 #btnCopyAll:disabled, #btnDetectAll:disabled { cursor: not-allowed; }
+
+.guide-links { display:flex; gap:.5rem 1.5rem; flex-wrap:wrap; }
+.guide-links a { font-weight:600; }
+#crop, #paper, #test-print, #multiple { scroll-margin-top:7rem; }
+.crop-example, .test-print { margin:1.5rem 0; padding:1.2rem; background:#f1f5f9; border-radius:12px; }
+.crop-example svg { display:block; max-width:560px; width:100%; margin:auto; }
+.crop-example figcaption { color:var(--muted); max-width:620px; margin:.6rem auto 0; font-size:.95rem; }
+.test-print h2 { margin-top:0; }
+.test-print p:last-child { margin-bottom:0; }
+@media (max-width:480px) {
+  .crop-example { padding:.6rem; }
+  .test-print .btn { flex-basis:100%; text-align:center; }
+}
