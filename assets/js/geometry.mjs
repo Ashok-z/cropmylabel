@@ -68,21 +68,42 @@ export function framedLabels(ink, width, height, pixelsPerInch) {
     for (const b of rules.slice(i + 1)) {
       const w = a.end - a.x, h = b.y1 + 1 - a.y;
       if (h < minEdge || Math.abs(a.x - b.x) > 2 || Math.abs(a.end - b.end) > 2) continue;
-      const aspect = Math.max(w, h) / Math.min(w, h);
-      if (aspect < 1.32 || aspect > 1.74 || Math.min(w,h) > 4.5 * pixelsPerInch) continue;
+      const fits = (span, height) => {
+        const ratio = Math.max(span,height) / Math.min(span,height);
+        return ratio >= 1.32 && ratio <= 1.74 && Math.min(span,height) <= 4.5 * pixelsPerInch;
+      };
+      // A shared vertical border joins two top rules into one continuous line.
+      // Require both outside edges, a full divider and ink inside both halves.
+      const half = Math.floor(w / 2);
+      const pair = half >= minEdge && fits(half,h);
+      if (!pair && !fits(w,h)) continue;
       if (!side(a.x, a.y, b.y1) || !side(a.end - 1, a.y, b.y1)) continue;
-      // Exclude empty forms and solid black blocks.
-      let areaInk = 0;
-      for (let y = a.y + 4; y <= b.y1 - 4; y++) {
-        for (let x = a.x + 4; x < a.end - 4; x++) areaInk += ink[y * width + x];
+      function region(x, span) {
+        let areaInk = 0;
+        for (let y = a.y + 4; y <= b.y1 - 4; y++) {
+          for (let col = x + 4; col < x + span - 4; col++) areaInk += ink[y * width + col];
+        }
+        if (areaInk < span * h * 0.004 || areaInk > span * h * 0.8) return null;
+        return {x, y:a.y, w:span, h, areaInk};
       }
-      if (areaInk < w * h * 0.004 || areaInk > w * h * 0.8) continue;
-      candidates.push({x:a.x, y:a.y, w, h, areaInk});
+      if (pair && side(a.x + half, a.y, b.y1)) {
+        const left = region(a.x, half), right = region(a.x + half, w - half);
+        if (left && right) {
+          candidates.push(left, right);
+          continue;
+        }
+      }
+      if (fits(w,h)) {
+        const box = region(a.x,w);
+        if (box) candidates.push(box);
+      }
     }
   }
   const boxes = [];
   for (const b of candidates.sort((a,b) => b.w*b.h - a.w*a.h)) {
-    if (!boxes.some(a => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h)) boxes.push(b);
+    // Adjacent frames may share the pixels of a single printed rule.
+    if (!boxes.some(a => a.x + 4 < b.x+b.w && b.x + 4 < a.x+a.w &&
+        a.y + 4 < b.y+b.h && b.y + 4 < a.y+a.h)) boxes.push(b);
   }
   if (!boxes.length) return null;
   const multi = boxes.length > 1;
