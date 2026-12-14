@@ -1,4 +1,4 @@
-import {framedLabels, turnClockwise, placement, initialCrop} from './geometry.mjs';
+import {framedLabels, turnClockwise, readingOrder, placement, initialCrop} from './geometry.mjs';
 
 // Pin the main module, worker and supporting assets to one distribution.
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
@@ -248,7 +248,7 @@ let pdfjsLib;
         const crop = initialCrop(page.getViewport({scale: 1}), det, page.rotate);
         const thumb = await renderThumb(page, crop.rot);
         pages.push({page, ...crop, blank: det.blank,
-          extra: det.extra, multi: !!det.multi, reviewed: false, thumb, srcId, src: base});
+          parts: det.parts || [], extra: det.extra, multi: !!det.multi, reviewed: false, thumb, srcId, src: base});
       }
     } catch (err) {
       loading.destroy().catch(() => {});
@@ -428,7 +428,7 @@ let pdfjsLib;
     };
   }
 
-  async function renderThumb(page, rot) {
+  async function renderThumb(page, rot, highlight) {
     var base = page.getViewport({ scale: 1, rotation: rot || 0 });
     var scale = Math.min(150 / base.width, 400 / base.height);
     var viewport = page.getViewport({ scale: scale, rotation: rot || 0 });
@@ -439,6 +439,12 @@ let pdfjsLib;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    if (highlight) {
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(highlight.x * canvas.width, highlight.y * canvas.height,
+        highlight.w * canvas.width, highlight.h * canvas.height);
+    }
     return canvas.toDataURL('image/jpeg', 0.72);
   }
 
@@ -446,6 +452,10 @@ let pdfjsLib;
   function renderPageList() {
     var list = $('pageList');
     list.closest('.tool-layout').classList.toggle('single', state.pages.length === 1);
+    // Applying the same rectangle to split siblings would duplicate labels.
+    const split = state.pages.some(p => p.sheet);
+    $('btnCopyAll').disabled = $('btnDetectAll').disabled = split;
+    $('splitNote').hidden = !split;
     list.innerHTML = '';
     state.pages.forEach(function (p, idx) {
       var b = document.createElement('button');
@@ -457,6 +467,7 @@ let pdfjsLib;
       b.appendChild(img);
       var cap = document.createElement('div');
       cap.textContent = 'Page ' + (idx + 1);
+      if (p.sheet) cap.append(' · label ' + p.part + '/' + p.sheet.parts.length);
       if (p.blank) {
         var tag = document.createElement('span');
         tag.className = 'blank-tag';
@@ -511,10 +522,17 @@ let pdfjsLib;
     var msg = '';
     if (state.pages.length) {
       var p = state.pages[state.current];
+      $('btnSplit').hidden = !p.parts.length;
+      $('btnSplit').textContent = 'Split into ' + p.parts.length + ' labels';
+      $('btnUndoSplit').hidden = !p.sheet;
       $('reviewLabel').hidden = !p.multi;
       $('reviewCheck').checked = p.reviewed;
       if (p.multi) {
-        msg = 'Multiple labels detected. This tool exports one area per sheet. Select one label, then check the box below.';
+        msg = p.parts.length ?
+          'Found ' + p.parts.length + ' frames. Check the count before splitting, or select one area and confirm below.' :
+          'Multiple areas detected. Select one label and confirm below.';
+      } else if (p.sheet) {
+        msg = 'Label ' + p.part + ' of ' + p.sheet.parts.length + ' from this sheet. Check the blue box before printing.';
       } else if (p.blank) {
         msg = ($('skipBlank') && $('skipBlank').checked)
           ? 'Blank page detected \u2014 it will be skipped on export.'
@@ -557,7 +575,7 @@ let pdfjsLib;
     const small = fit.width < dst.width * 0.8 || fit.height < dst.height * 0.8;
     advice.classList.toggle('attention', !p.blank && (small || (p.multi && !p.reviewed)));
     if (p.blank) advice.textContent = $('skipBlank').checked ? 'Skipped on export.' : 'Blank page included.';
-    else if (p.multi && !p.reviewed) advice.textContent = 'Select one label and confirm the box above.';
+    else if (p.multi && !p.reviewed) advice.textContent = 'Check the sheet before export.';
     else if (small) advice.textContent = r.w * p.wPt > r.h * p.hPt ?
       'Sideways label? Rotate it to use more of the paper.' :
       'Large margins. Check for a receipt or extra space inside the box.';
@@ -645,6 +663,23 @@ let pdfjsLib;
         track('crop_adjust', {action: drag.mode});
       }
       drag = null;
+      if (page?.sheet) {
+        const current = state.current;
+        const img = $('pageList').children[current]?.querySelector('img');
+        if (img) {
+          const thumb = document.createElement('canvas');
+          const src = $('previewCanvas');
+          thumb.width = 150;
+          thumb.height = Math.min(400, Math.round(150 * src.height / src.width));
+          const ctx = thumb.getContext('2d');
+          ctx.drawImage(src, 0, 0, thumb.width, thumb.height);
+          ctx.strokeStyle = '#1d4ed8';
+          ctx.lineWidth = 3;
+          const r = page.rect;
+          ctx.strokeRect(r.x*thumb.width, r.y*thumb.height, r.w*thumb.width, r.h*thumb.height);
+          img.src = page.thumb = thumb.toDataURL('image/jpeg', 0.72);
+        }
+      }
       updatePageHint();
       drawResult();
     }
@@ -695,7 +730,7 @@ let pdfjsLib;
       const pending = state.pages.findIndex(p => p.multi && !p.reviewed);
       if (pending >= 0) {
         await selectPage(pending);
-        setStatus('Check page ' + (pending + 1) + ' before exporting. Each sheet produces one output page.', true);
+        setStatus('Check page ' + (pending + 1) + ' before exporting. Split the sheet if available or confirm a single area.', true);
         return;
       }
       await task();
@@ -732,6 +767,34 @@ let pdfjsLib;
       renderPageList();
       drawResult();
     });
+    onAction('btnSplit', async () => {
+      const sheet = state.pages[state.current];
+      if (!sheet?.parts.length) return;
+      const labels = [];
+      const view = sheet.page.getViewport({scale:1, rotation:sheet.rot});
+      // Prepare all previews before replacing the sheet. A failed render leaves it intact.
+      for (const rect of sheet.parts) {
+        const crop = initialCrop(view, rect, sheet.rot);
+        const thumb = await renderThumb(sheet.page, crop.rot, crop.rect);
+        labels.push({...sheet, ...crop, sheet, part:labels.length+1, thumb,
+          parts:[], multi:false, reviewed:false, extra:false});
+      }
+      state.pages.splice(state.current, 1, ...labels);
+      renderPageList();
+      await selectPage(state.current);
+      track('split_sheet', {pages:labels.length});
+      setStatus('Created ' + labels.length + ' pages in reading order. Check each selection before printing.');
+    });
+    onAction('btnUndoSplit', async () => {
+      const sheet = state.pages[state.current]?.sheet;
+      if (!sheet) return;
+      const first = state.pages.findIndex(p => p.sheet === sheet);
+      state.pages.splice(first, sheet.parts.length, sheet);
+      state.current = first;
+      renderPageList();
+      await selectPage(first);
+      setStatus('Original sheet restored.');
+    });
     onAction('btnDetectAll', async function () {
       if (!state.pages.length) return;
       setStatus('Re-detecting labels on all pages\u2026');
@@ -742,6 +805,7 @@ let pdfjsLib;
         p.blank = det.blank;
         p.extra = det.extra;
         p.multi = !!det.multi;
+        p.parts = det.parts || [];
         p.reviewed = false;
       }
       renderPageList();
@@ -755,7 +819,8 @@ let pdfjsLib;
       var p = state.pages[state.current];
       const angle = (p.rot + 90) % 360;
       setStatus('Rotating page ' + (state.current + 1) + '…');
-      p.thumb = await renderThumb(p.page, angle);
+      p.thumb = await renderThumb(p.page, angle, p.sheet ? turnClockwise(p.rect) : null);
+      p.parts = readingOrder(p.parts.map(turnClockwise));
       p.rot = angle;
       track('crop_adjust', {action:'rotate'});
       p.autoTurned = false;

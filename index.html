@@ -56,7 +56,7 @@
           <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="28" height="38" rx="4"/><path d="M14 11h16M14 16h9M14 25v9m4-9v9m3-9v9m5-9v9m4-9v9"/></svg>
           <p class="dz-title">Drop your label PDF here</p>
           <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose PDF files</button></p>
-          <p class="hint">Choose one PDF or several. Each sheet exports as one page.</p>
+          <p class="hint">Choose one PDF or several. Split up to four detected label frames per sheet.</p>
           <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
         </div>
       </div>
@@ -69,6 +69,7 @@
           <button class="btn" id="btnAdd" type="button">Add more PDFs</button>
           <button class="btn" id="btnReset" type="button">Start over</button>
         </div>
+        <p id="splitNote" class="hint" hidden>Undo all splits to use Auto-detect all or Copy to all. Each split label has its own crop.</p>
         <div class="tool-layout">
           <div>
             <div class="page-list" id="pageList" aria-label="Pages"></div>
@@ -80,6 +81,8 @@
               <span class="hint">Drag the blue box to move it · drag a corner dot to resize</span>
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
+            <button type="button" class="btn primary" hidden id="btnSplit">Split sheet</button>
+            <button type="button" class="btn" hidden id="btnUndoSplit">Undo split for this sheet</button>
             <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
             <div class="comparison">
               <div>

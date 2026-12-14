@@ -121,6 +121,27 @@ export function framedLabels(ink, width, height, pixelsPerInch) {
   // If there's a lot of unrelated ink it might be a large internal table
   // rather than a shipping label. Do not silently select just that table.
   if (!multi && outside > boxes[0].areaInk * 0.65) return null;
-  return {x:x/width, y:y/height, w:(end-x)/width, h:(bottom-y)/height,
+  // Keep unpadded frames for splitting. The single-area selection above has
+  // extra padding which could include the neighboring label on a tight sheet.
+  const parts = multi && boxes.length <= 4 ? readingOrder(boxes.map(b => ({
+    x:b.x/width, y:b.y/height, w:b.w/width, h:b.h/height
+  }))) : [];
+  return {x:x/width, y:y/height, w:(end-x)/width, h:(bottom-y)/height, parts,
     extra:outside > 100, blank:false, multi};
+}
+
+// Group slightly misaligned tops into rows before sorting left to right.
+// Use the sheet's displayed orientation, including any manual turns.
+export function readingOrder(rects) {
+  const pending = [...rects].sort((a,b) => a.y-b.y);
+  const result = [];
+  while (pending.length) {
+    const first = pending.shift();
+    const row = [first];
+    while (pending.length && pending[0].y < first.y + first.h * 0.35) {
+      row.push(pending.shift());
+    }
+    result.push(...row.sort((a,b) => a.x-b.x));
+  }
+  return result;
 }
