@@ -290,3 +290,19 @@ ul.tight li, ol.tight li { margin-bottom: 0.5rem; }
   .nav-inner { gap: 1rem; }
   .nav-links { gap: 0.8rem; }
 }
+.review-label {
+  display: block;
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  background: #fffbeb;
+  color: #854d0e;
+  font-size: 0.95rem;
+}
+.review-label input { width: 1rem; height: 1rem; vertical-align: middle; }
+.page-thumb.review { border-color: #b45309; }
+.preview-wrap { display: block; width: 100%; max-width: 682px; }
+.preview-wrap canvas { width: 100%; height: auto; }
+.preview-meta { flex-wrap: wrap; }
+@media (max-width: 720px) {
+  .tool-layout { grid-template-columns: minmax(0, 1fr); }
+}

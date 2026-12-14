@@ -12,7 +12,6 @@
   <meta property="og:url" content="https://cropmylabel.com/">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/assets/css/styles.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script type="application/ld+json">
@@ -29,7 +28,7 @@
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <script defer src="https://cloud.umami.is/script.js" data-website-id="8a5804b6-c242-4f78-8a35-470bc902bee1"></script>
+  <script defer src="https://cloud.umami.is/script.js" data-website-id="8a5804b6-c242-4f78-8a35-470bc902bee1" data-domains="cropmylabel.com,www.cropmylabel.com"></script>
 </head>
 <body>
   <header class="site-header">
@@ -62,7 +61,7 @@
         <div class="dropzone" id="dropZone" role="button" tabindex="0" aria-label="Upload a PDF shipping label">
           <p class="dz-title">Drag &amp; drop your label PDFs here</p>
           <p>or</p>
-          <p><button class="btn primary" id="browseBtn" type="button">Choose PDF Files</button></p>
+          <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose PDF Files</button></p>
           <p class="hint">Accepts .pdf — single or multi-page, one file or a whole batch at once. Works with Amazon, Etsy, eBay, Vinted, DHL, UPS, USPS and other carrier labels.</p>
           <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
         </div>
@@ -86,6 +85,7 @@
               <span class="hint">Drag the blue box to move it · drag a corner dot to resize</span>
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
+            <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
             <div class="preview-wrap" id="previewWrap">
               <canvas id="previewCanvas"></canvas>
               <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
@@ -156,6 +156,6 @@
     </div>
   </footer>
 
-  <script src="/assets/js/app.js"></script>
+  <script type="module" src="/assets/js/app.js"></script>
 </body>
 </html>
