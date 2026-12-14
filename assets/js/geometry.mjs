@@ -1,0 +1,93 @@
+// Coordinates always refer to the displayed, rotated page. PDF.js already
+// includes /Rotate in its default viewport, so do not apply it twice.
+export function turnClockwise(r) {
+  return { x: Math.max(0, 1 - r.y - r.h), y: r.x, w: r.h, h: r.w };
+}
+
+export function placement(view, rect, width, height) {
+  const w = view.width * rect.w;
+  const h = view.height * rect.h;
+  const scale = Math.min(width / w, height / h);
+  const left = (width - scale * w) / 2;
+  const top = (height - scale * h) / 2;
+  return {
+    scale, left, top, width: w * scale, height: h * scale,
+    transform: [1, 0, 0, 1, left - view.width * rect.x * scale,
+      top - view.height * rect.y * scale]
+  };
+}
+
+// Look for actual long, straight border rules BEFORE dilating text blocks.
+// A nearby receipt can touch the dilated component without touching the frame.
+// Input is one byte per pixel, 1 for ink, at up to 100 dpi.
+export function framedLabels(ink, width, height, pixelsPerInch) {
+  const minEdge = Math.max(48, Math.round(1.9 * pixelsPerInch));
+  const rules = [];
+  for (let y = 0; y < height; y++) {
+    const row = y * width;
+    for (let x = 0; x < width;) {
+      if (!ink[row + x]) { x++; continue; }
+      const start = x;
+      while (x < width && ink[row + x]) x++;
+      if (x - start >= minEdge) {
+        const prev = rules[rules.length - 1];
+        if (prev && y <= prev.y1 + 1 && Math.abs(start - prev.x) <= 2 &&
+            Math.abs(x - prev.end) <= 2) {
+          prev.y1 = y;
+        } else {
+          rules.push({ x: start, end: x, y, y1: y });
+        }
+      }
+    }
+  }
+  // Bound work on striped/scanned sheets. The general detector handles them.
+  if (rules.length > 128) return null;
+  function side(x, top, bottom) {
+    let n = 0;
+    for (let y = top; y < bottom; y++) {
+      const i = y * width + x;
+      if (ink[i] || (x > 0 && ink[i - 1]) || (x + 1 < width && ink[i + 1])) n++;
+    }
+    return n >= (bottom - top) * 0.97;
+  }
+  const candidates = [];
+  for (let i = 0; i < rules.length; i++) {
+    const a = rules[i];
+    for (const b of rules.slice(i + 1)) {
+      const w = a.end - a.x, h = b.y1 + 1 - a.y;
+      if (h < minEdge || Math.abs(a.x - b.x) > 2 || Math.abs(a.end - b.end) > 2) continue;
+      const aspect = Math.max(w, h) / Math.min(w, h);
+      if (aspect < 1.32 || aspect > 1.74 || Math.min(w,h) > 4.5 * pixelsPerInch) continue;
+      if (!side(a.x, a.y, b.y1) || !side(a.end - 1, a.y, b.y1)) continue;
+      // Exclude empty forms and solid black blocks.
+      let areaInk = 0;
+      for (let y = a.y + 4; y <= b.y1 - 4; y++) {
+        for (let x = a.x + 4; x < a.end - 4; x++) areaInk += ink[y * width + x];
+      }
+      if (areaInk < w * h * 0.004 || areaInk > w * h * 0.8) continue;
+      candidates.push({x:a.x, y:a.y, w, h, areaInk});
+    }
+  }
+  const boxes = [];
+  for (const b of candidates.sort((a,b) => b.w*b.h - a.w*a.h)) {
+    if (!boxes.some(a => a.x < b.x+b.w && b.x < a.x+a.w && a.y < b.y+b.h && b.y < a.y+a.h)) boxes.push(b);
+  }
+  if (!boxes.length) return null;
+  const multi = boxes.length > 1;
+  const pad = Math.max(2, Math.round(0.035 * pixelsPerInch));
+  const x = Math.max(0, Math.min(...boxes.map(b=>b.x)) - pad);
+  const y = Math.max(0, Math.min(...boxes.map(b=>b.y)) - pad);
+  const end = Math.min(width, Math.max(...boxes.map(b=>b.x+b.w)) + pad);
+  const bottom = Math.min(height, Math.max(...boxes.map(b=>b.y+b.h)) + pad);
+  let outside = 0;
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      if (j < y || j >= bottom || i < x || i >= end) outside += ink[j * width + i];
+    }
+  }
+  // If there's a lot of unrelated ink it might be a large internal table
+  // rather than a shipping label. Do not silently select just that table.
+  if (!multi && outside > boxes[0].areaInk * 0.65) return null;
+  return {x:x/width, y:y/height, w:(end-x)/width, h:(bottom-y)/height,
+    extra:outside > 100, blank:false, multi};
+}

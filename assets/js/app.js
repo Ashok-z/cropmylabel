@@ -1,27 +1,11 @@
-'use strict';
-/* ShipLabelCrop — client-side PDF label cropper.
- * Deps (CDN): pdf.js (render + bbox detection), pdf-lib (output PDF assembly).
- * Everything runs locally in the browser: no uploads, no watermark, no accounts.
- * Output sizes: 4x6 in (288x432 pt) or 100x150 mm (~283.46x425.20 pt), selectable.
- * Crop regions are rasterized at 200 DPI and embedded as PNGs, scaled to FIT
- * inside the output page (aspect preserved, centered, white background — never
- * stretched). Each page keeps an independent crop box and rotation; blank
- * pages are detected and can be skipped on export. */
+import {framedLabels, turnClockwise, placement} from './geometry.mjs';
+
+// Pin the main module, worker and supporting assets to one distribution.
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
+const BUILD = PDFJS + 'legacy/build/';
+let pdfjsLib;
 
 (function () {
-  if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined') {
-    document.addEventListener('DOMContentLoaded', function () {
-      var s = document.getElementById('status');
-      if (s) {
-        s.textContent = 'Could not load the required libraries. Please check your connection and reload.';
-        s.classList.add('error');
-      }
-    });
-    return;
-  }
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
   var $ = function (id) { return document.getElementById(id); };
 
   // ---- usage analytics (Umami, privacy-friendly) ----
@@ -38,11 +22,11 @@
   // ---- output sizes: double-check the math ----
   // PDF points: 72 pt = 1 inch  =>  4 in = 288 pt, 6 in = 432 pt. Correct.
   // 100 mm = 100/25.4 in = 3.9370 in => 283.46 pt; 150 mm = 5.9055 in => 425.20 pt.
-  var OUT_DPI = 200; // raster resolution of output pages
+  // 300 dpi for 4×6, 304.8 dpi for 100×150. Both are exactly 2:3.
   var SIZES = {
     '4x6': {
       wPt: 288, hPt: 432,
-      wPx: 800, hPx: 1200, // 800x1200 keeps the 4:6 = 2:3 ratio
+      wPx: 1200, hPx: 1800,
       fileSuffix: '-4x6.pdf',
       shortName: '4×6',
       paperName: '4×6 in (101.6 × 152.4 mm)',
@@ -50,7 +34,7 @@
     },
     '100x150': {
       wPt: 100 * 72 / 25.4, hPt: 150 * 72 / 25.4,
-      wPx: 787, hPx: 1181, // 100/25.4*200 = 787.4 px, 150/25.4*200 = 1181.1 px
+      wPx: 1200, hPx: 1800,
       fileSuffix: '-100x150mm.pdf',
       shortName: '100×150',
       paperName: '100 × 150 mm',
@@ -96,6 +80,8 @@
   }
 
   function resetAll() {
+    state.docs.forEach(doc => doc.destroy().catch(() => {}));
+    disposePrintFrame();
     state.docs = [];
     state.pages = [];
     state.current = 0;
@@ -107,6 +93,26 @@
     if (fi) fi.value = '';
     syncZipBtn();
     setStatus('');
+  }
+
+  // Keep the displayed crop and output options stable throughout an operation.
+  let busy = false;
+  async function run(task) {
+    if (busy) return;
+    busy = true;
+    $('toolUI').inert = $('emptyState').inert = true;
+    try {
+      await task();
+    } catch (error) {
+      setStatus('Could not process this page. Please retry or choose another PDF.', true);
+    } finally {
+      busy = false;
+      $('toolUI').inert = $('emptyState').inert = false;
+    }
+  }
+
+  function onAction(id, task) {
+    $(id).addEventListener('click', () => run(task));
   }
 
   // ---------------- file intake ----------------
@@ -122,10 +128,12 @@
     });
     dropZone.addEventListener('drop', function (e) {
       var fs = e.dataTransfer.files;
-      if (fs && fs.length) loadFiles(fs);
+      if (fs && fs.length) run(() => loadFiles(fs));
     });
     fileInput.addEventListener('change', function () {
-      if (fileInput.files && fileInput.files.length) loadFiles(fileInput.files);
+      const selected = Array.from(fileInput.files || []);
+      fileInput.value = '';
+      if (selected.length) run(() => loadFiles(selected));
     });
     var addBtn = $('btnAdd');
     if (addBtn) {
@@ -160,6 +168,7 @@
     }
     $('emptyState').hidden = true;
     $('toolUI').hidden = false;
+    renderPageList();
     await selectPage(state.current);
     syncZipBtn();
     if (addedPages === 0) {
@@ -172,7 +181,7 @@
     var msg = 'Ready \u2014 ' + state.pages.length + ' page' + (state.pages.length === 1 ? '' : 's') +
       ' from ' + srcs.length + (srcs.length === 1 ? ' file' : ' files') + '.';
     if (blanks > 0) {
-      msg += ' ' + blanks + ' blank page' + (blanks === 1 ? '' : 's') + ' will be skipped on export.';
+      msg += ' ' + blanks + ' blank page' + (blanks === 1 ? '' : 's') + ($('skipBlank').checked ? ' will be skipped on export.' : ' will be included on export.');
     }
     if (problems.length) msg += ' Skipped: ' + problems.join('; ') + '.';
     msg += ' Drag the blue box to adjust the crop, then download.';
@@ -193,39 +202,49 @@
           bytes[3] === 0x46 && bytes[4] === 0x2D)) {
       return { error: 'not a real PDF' };
     }
-    var doc;
+    var doc, loading, timer;
     try {
       // Timeout guard: a misconfigured worker (or a stalled CDN) must never
       // leave the UI stuck on "Loading PDF…" forever.
-      var loadPromise = pdfjsLib.getDocument({ data: bytes }).promise;
+      loading = pdfjsLib.getDocument({
+        data: bytes, isEvalSupported: false, enableXfa: false,
+        cMapUrl: PDFJS + 'cmaps/', cMapPacked: true,
+        standardFontDataUrl: PDFJS + 'standard_fonts/',
+        wasmUrl: PDFJS + 'wasm/', iccUrl: PDFJS + 'iccs/'
+      });
+      var loadPromise = loading.promise;
       var timeoutPromise = new Promise(function (_, reject) {
-        setTimeout(function () {
+        timer = setTimeout(function () {
           reject({ name: 'LoadTimeout', message: 'Timed out while loading the PDF.' });
         }, 30000);
       });
       doc = await Promise.race([loadPromise, timeoutPromise]);
     } catch (err) {
+      if (loading) loading.destroy().catch(() => {});
       if (err && err.name === 'PasswordException') return { error: 'password-protected' };
       if (err && err.name === 'LoadTimeout') return { error: 'loading timed out' };
       return { error: 'corrupted or unreadable' };
+    } finally {
+      clearTimeout(timer);
+    }
+    const pages = [];
+    try {
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const rot = page.rotate;
+        const det = await autoDetect(page, rot);
+        const thumb = await renderThumb(page, rot);
+        const {x, y, w, h} = det;
+        pages.push({page, rect: {x,y,w,h}, rot, blank: det.blank,
+          extra: det.extra, multi: !!det.multi, reviewed: false, thumb, srcId, src: base});
+      }
+    } catch (err) {
+      doc.destroy().catch(() => {});
+      return {error: 'could not render all pages'};
     }
     state.docs.push(doc);
-    var n = doc.numPages, added = 0;
-    for (var i = 1; i <= n; i++) {
-      var page = await doc.getPage(i);
-      var vp1 = page.getViewport({ scale: 1 }); // scale 1 => 72 DPI => CSS px == PDF points
-      var det = await autoDetect(page, 0);
-      var thumb = await renderThumb(page, 0);
-      state.pages.push({
-        page: page, wPt: vp1.width, hPt: vp1.height,
-        rect: { x: det.x, y: det.y, w: det.w, h: det.h },
-        rot: 0, blank: det.blank, extra: det.extra, thumb: thumb,
-        srcId: srcId, src: base
-      });
-      added++;
-      renderPageList();
-    }
-    return { pages: added };
+    for (const page of pages) state.pages.push(page);
+    return { pages: pages.length };
   }
 
   // ---------------- bbox auto-detect ----------------
@@ -240,7 +259,8 @@
   // the rect is stored normalized 0..1 so it is resolution-independent.
   // Padding ~4pt, clamped to the page.
   async function autoDetect(page, rot) {
-    var scale = 100 / 72;
+    const raw = page.getViewport({ scale: 1, rotation: rot });
+    const scale = Math.min(100 / 72, 2400 / Math.max(raw.width, raw.height));
     var viewport = page.getViewport({ scale: scale, rotation: rot || 0 });
     var canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.ceil(viewport.width));
@@ -256,6 +276,7 @@
     var CELL = 10; // coarse grid cell size, px at 100 DPI
     var gw = Math.ceil(W / CELL), gh = Math.ceil(H / CELL);
     var grid = new Uint8Array(gw * gh); // 1 = cell holds ink
+    const ink = new Uint8Array(W * H);
     var inkTotal = 0;
     for (var y = 0; y < H; y++) {
       var rowOff = y * W, grow = (((y / CELL) | 0) * gw);
@@ -263,6 +284,7 @@
         var o = (rowOff + x) * 4;
         if (data[o] < TH || data[o + 1] < TH || data[o + 2] < TH) {
           inkTotal++;
+          ink[y * W + x] = 1;
           grid[grow + ((x / CELL) | 0)] = 1;
         }
       }
@@ -272,6 +294,9 @@
     if (inkTotal < BLANK_INK_MAX) {
       return { x: 0.05, y: 0.05, w: 0.9, h: 0.9, blank: true, extra: false };
     }
+
+    const frame = framedLabels(ink, W, H, scale * 72);
+    if (frame) return frame;
 
     // Dilate (Chebyshev radius DIL cells) so intra-block gaps merge while
     // blocks separated by significant whitespace stay apart.
@@ -426,7 +451,11 @@
         cap.appendChild(tag);
       }
       b.appendChild(cap);
-      b.addEventListener('click', function () { selectPage(idx); });
+      if (p.multi && !p.reviewed) {
+        b.classList.add('review');
+        cap.append(' · check sheet');
+      }
+      b.addEventListener('click', () => run(() => selectPage(idx)));
       list.appendChild(b);
     });
   }
@@ -435,7 +464,7 @@
     state.current = i;
     var p = state.pages[i];
     var wrap = $('previewWrap');
-    var cssW = Math.min(680, wrap.clientWidth || 680);
+    var cssW = Math.min(680, Math.max(300, wrap.clientWidth || 680));
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var v1 = p.page.getViewport({ scale: 1, rotation: p.rot });
     p.wPt = v1.width; p.hPt = v1.height;
@@ -444,8 +473,7 @@
     var canvas = $('previewCanvas');
     canvas.width = Math.max(1, Math.ceil(viewport.width));
     canvas.height = Math.max(1, Math.ceil(viewport.height));
-    canvas.style.width = cssW + 'px';
-    canvas.style.height = (viewport.height / dpr) + 'px';
+    canvas.style.aspectRatio = p.wPt + ' / ' + p.hPt;
     var ctx = canvas.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -469,7 +497,11 @@
     var msg = '';
     if (state.pages.length) {
       var p = state.pages[state.current];
-      if (p.blank) {
+      $('reviewLabel').hidden = !p.multi;
+      $('reviewCheck').checked = p.reviewed;
+      if (p.multi) {
+        msg = 'Multiple labels detected. This tool exports one area per sheet. Select one label, then check the box below.';
+      } else if (p.blank) {
         msg = ($('skipBlank') && $('skipBlank').checked)
           ? 'Blank page detected \u2014 it will be skipped on export.'
           : 'Blank page detected \u2014 it will be exported as a blank page.';
@@ -514,6 +546,12 @@
       e.preventDefault();
       var r = state.pages[state.current].rect;
       var corner = e.target.getAttribute && e.target.getAttribute('data-corner');
+      const page = state.pages[state.current];
+      if (page.multi && page.reviewed) {
+        page.reviewed = false;
+        updatePageHint();
+        renderPageList();
+      }
       drag = {
         mode: corner ? 'resize' : 'move',
         corner: corner,
@@ -564,49 +602,53 @@
   }
 
   // ---------------- output: build the PDF ----------------
-  // For each exported page: render the page at 200 DPI in its rotated frame,
-  // cut out the crop rect, scale to FIT inside the output page (aspect
-  // preserved, centered, white background — never stretched), embed as PNG.
-  async function buildOutputPdf(work) {
-    var sz = outSize();
-    if (!work.length) throw new Error('all pages are blank');
-    var out = await PDFLib.PDFDocument.create();
-    var total = work.length;
-    for (var idx = 0; idx < total; idx++) {
-      var p = work[idx];
-      setStatus('Building page ' + (idx + 1) + ' of ' + total + '\u2026');
-      var viewport = p.page.getViewport({ scale: OUT_DPI / 72, rotation: p.rot });
-      var src = document.createElement('canvas');
-      src.width = Math.max(1, Math.ceil(viewport.width));
-      src.height = Math.max(1, Math.ceil(viewport.height));
-      var sctx = src.getContext('2d');
-      sctx.fillStyle = '#ffffff';
-      sctx.fillRect(0, 0, src.width, src.height);
-      await p.page.render({ canvasContext: sctx, viewport: viewport }).promise;
-
-      var r = p.rect;
-      var sx = Math.round(r.x * src.width), sy = Math.round(r.y * src.height);
-      var sw = Math.max(1, Math.round(r.w * src.width));
-      var sh = Math.max(1, Math.round(r.h * src.height));
-
-      var dst = document.createElement('canvas');
-      dst.width = sz.wPx; dst.height = sz.hPx;
-      var dctx = dst.getContext('2d');
-      dctx.fillStyle = '#ffffff';
-      dctx.fillRect(0, 0, sz.wPx, sz.hPx);
-      var fit = Math.min(sz.wPx / sw, sz.hPx / sh); // fit INSIDE: never stretches
-      var dw = sw * fit, dh = sh * fit;
-      dctx.drawImage(src, sx, sy, sw, sh, (sz.wPx - dw) / 2, (sz.hPx - dh) / 2, dw, dh);
-
-      var blob = await new Promise(function (resolve) { dst.toBlob(resolve, 'image/png'); });
+  // Render the crop once, directly onto the final grid. Clipping is
+  // essential: PDF.js would otherwise paint the receipt in the white bars.
+  async function renderCrop(p, sz) {
+    const base = p.page.getViewport({scale: 1, rotation: p.rot});
+    const fit = placement(base, p.rect, sz.wPx, sz.hPx);
+    const viewport = p.page.getViewport({scale: fit.scale, rotation: p.rot});
+    const dst = document.createElement('canvas');
+    dst.width = sz.wPx;
+    dst.height = sz.hPx;
+    try {
+      const ctx = dst.getContext('2d', {alpha: false});
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, dst.width, dst.height);
+      ctx.beginPath();
+      ctx.rect(fit.left, fit.top, fit.width, fit.height);
+      ctx.clip();
+      await p.page.render({canvasContext: ctx, viewport, transform: fit.transform}).promise;
+      const blob = await new Promise(resolve => dst.toBlob(resolve, 'image/png'));
       if (!blob) throw new Error('canvas render failed');
-      var pngBytes = new Uint8Array(await blob.arrayBuffer());
-      var png = await out.embedPng(pngBytes);
-      var pg = out.addPage([sz.wPt, sz.hPt]);
-      // PNG top row maps to the top of the page in pdf-lib's drawImage: upright.
-      pg.drawImage(png, { x: 0, y: 0, width: sz.wPt, height: sz.hPt });
+      return new Uint8Array(await blob.arrayBuffer());
+    } finally {
+      dst.width = dst.height = 0;
     }
-    return await out.save();
+  }
+
+  async function buildOutputPdf(work, sz) {
+    if (!work.length) throw new Error('all pages are blank');
+    const out = await PDFLib.PDFDocument.create();
+    for (let i = 0; i < work.length; i++) {
+      setStatus('Building page ' + (i + 1) + ' of ' + work.length + '…');
+      const png = await out.embedPng(await renderCrop(work[i], sz));
+      const pg = out.addPage([sz.wPt, sz.hPt]);
+      pg.drawImage(png, {x: 0, y: 0, width: sz.wPt, height: sz.hPt});
+    }
+    return out.save();
+  }
+
+  function onExport(id, task) {
+    onAction(id, async () => {
+      const pending = state.pages.findIndex(p => p.multi && !p.reviewed);
+      if (pending >= 0) {
+        await selectPage(pending);
+        setStatus('Check page ' + (pending + 1) + ' before exporting. Each sheet produces one output page.', true);
+        return;
+      }
+      await task();
+    });
   }
 
   function downloadBlob(blob, filename) {
@@ -625,8 +667,20 @@
   }
 
   // ---------------- buttons ----------------
+  let printFrame = null;
+  function disposePrintFrame() {
+    if (!printFrame) return;
+    URL.revokeObjectURL(printFrame.src);
+    printFrame.remove();
+    printFrame = null;
+  }
+
   function initButtons() {
-    $('btnDetectAll').addEventListener('click', async function () {
+    $('reviewCheck').addEventListener('change', () => {
+      state.pages[state.current].reviewed = $('reviewCheck').checked;
+      renderPageList();
+    });
+    onAction('btnDetectAll', async function () {
       if (!state.pages.length) return;
       setStatus('Re-detecting labels on all pages\u2026');
       for (var i = 0; i < state.pages.length; i++) {
@@ -635,6 +689,8 @@
         p.rect = { x: det.x, y: det.y, w: det.w, h: det.h };
         p.blank = det.blank;
         p.extra = det.extra;
+        p.multi = !!det.multi;
+        p.reviewed = false;
       }
       renderPageList();
       drawOverlay();
@@ -642,37 +698,38 @@
       setStatus('Auto-detect applied to all pages. Adjust any box by dragging.');
     });
 
-    $('btnRotate').addEventListener('click', async function () {
+    onAction('btnRotate', async function () {
       if (!state.pages.length) return;
       var p = state.pages[state.current];
-      p.rot = (p.rot + 90) % 360;
-      setStatus('Rotating page ' + (state.current + 1) + '\u2026');
-      var det = await autoDetect(p.page, p.rot);
-      p.rect = { x: det.x, y: det.y, w: det.w, h: det.h };
-      p.blank = det.blank;
-      p.extra = det.extra;
-      p.thumb = await renderThumb(p.page, p.rot);
+      const angle = (p.rot + 90) % 360;
+      setStatus('Rotating page ' + (state.current + 1) + '…');
+      p.thumb = await renderThumb(p.page, angle);
+      p.rot = angle;
+      p.rect = turnClockwise(p.rect);
       renderPageList();
       await selectPage(state.current);
       setStatus('Page rotated to ' + p.rot + '\u00b0. Adjust the crop box if needed.');
     });
 
-    $('btnCopyAll').addEventListener('click', function () {
+    onAction('btnCopyAll', function () {
       if (!state.pages.length) return;
       var r = state.pages[state.current].rect;
       state.pages.forEach(function (p) {
         p.rect = { x: r.x, y: r.y, w: r.w, h: r.h };
+        p.reviewed = false;
       });
+      renderPageList();
+      updatePageHint();
       setStatus('This page\u2019s crop box was copied to all pages.');
     });
 
-    $('btnDownload').addEventListener('click', async function () {
+    onExport('btnDownload', async function () {
       var btn = $('btnDownload');
       try {
         btn.disabled = true;
         var sz = outSize();
         var work = exportPages();
-        var bytes = await buildOutputPdf(work);
+        var bytes = await buildOutputPdf(work, sz);
         var srcs = distinctSrcs();
         var fname = (srcs.length === 1 ? srcs[0].name : 'labels') + sz.fileSuffix;
         downloadBytes(bytes, fname);
@@ -694,7 +751,7 @@
     // Batch ZIP: one cropped PDF per source file, zipped together.
     var zipBtn = $('btnZip');
     if (zipBtn) {
-      zipBtn.addEventListener('click', async function () {
+      onExport('btnZip', async function () {
         try {
           zipBtn.disabled = true;
           var sz = outSize();
@@ -706,11 +763,11 @@
             groups[p.srcId].pages.push(p);
           });
           var zip = new JSZip();
-          var nameCounts = {};
+          var nameCounts = Object.create(null);
           var usedNames = {};
           for (var gi = 0; gi < order.length; gi++) {
             var g = groups[order[gi]];
-            var gbytes = await buildOutputPdf(g.pages);
+            var gbytes = await buildOutputPdf(g.pages, sz);
             // Output names must be unique across the WHOLE zip, not just per
             // source name: the 2nd "label.pdf" takes "label-2-4x6.pdf",
             // which a source literally named "label-2.pdf" would also claim.
@@ -743,31 +800,35 @@
       });
     }
 
-    var printFrame = null;
-    $('btnPrint').addEventListener('click', async function () {
+
+    onExport('btnPrint', async function () {
       var btn = $('btnPrint');
       try {
         btn.disabled = true;
         setStatus('Preparing print\u2026');
-        var bytes = await buildOutputPdf(exportPages());
-        var blob = new Blob([bytes], { type: 'application/pdf' });
-        var url = URL.createObjectURL(blob);
-        if (!printFrame) {
-          printFrame = document.createElement('iframe');
-          printFrame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0;';
-          printFrame.setAttribute('title', 'Print preview');
-          document.body.appendChild(printFrame);
-        }
-        printFrame.onload = function () {
+        const sz = outSize();
+        const pages = exportPages();
+        if (!pages.length) return setStatus('All pages are blank — nothing to print.', true);
+        const bytes = await buildOutputPdf(pages, sz);
+        disposePrintFrame();
+        const frame = document.createElement('iframe');
+        printFrame = frame;
+        frame.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0;';
+        frame.setAttribute('title', 'Print preview');
+        frame.onload = () => {
+          if (frame !== printFrame) return;
           try {
-            printFrame.contentWindow.focus();
-            printFrame.contentWindow.print();
-          } catch (e) { /* popup/print blocked: user can download instead */ }
-          setStatus('Print dialog opened \u2014 set paper size to 4\u00d76 in (101.6\u00d7152.4 mm) and scale to 100%.');
+            frame.contentWindow.focus();
+            frame.contentWindow.print();
+            setStatus('Print at 100% on ' + sz.paperName + ' paper. If no dialog appeared, download the PDF.');
+          } catch (e) {
+            setStatus('Print preview blocked. Download the PDF and print at 100% on ' + sz.paperName + ' paper.', true);
+          }
         };
-        printFrame.src = url;
+        frame.src = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
+        document.body.appendChild(frame);
       } catch (e) {
-        setStatus('Something went wrong while preparing the print. Please try the download instead.', true);
+        setStatus('Could not prepare the print. Please try downloading the PDF.', true);
       } finally {
         btn.disabled = false;
       }
@@ -789,10 +850,24 @@
     sync();
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
-    initIntake();
-    initOverlay();
-    initButtons();
-    initExportOpts();
-  });
+  async function init() {
+    // Install drop prevention immediately, including on failed CDN loads.
+    $('dropZone').addEventListener('dragover', e => e.preventDefault());
+    $('dropZone').addEventListener('drop', e => e.preventDefault());
+    setStatus('Loading PDF tools…');
+    try {
+      pdfjsLib = await import(BUILD + 'pdf.min.mjs');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = BUILD + 'pdf.worker.min.mjs';
+      if (!window.PDFLib) throw new Error('PDF writer unavailable');
+      initIntake();
+      initOverlay();
+      initButtons();
+      initExportOpts();
+      $('browseBtn').disabled = false;
+      setStatus('');
+    } catch (error) {
+      setStatus('Could not load the PDF tools. Check your connection and reload in a current browser.', true);
+    }
+  }
+  init();
 })();

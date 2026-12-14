@@ -42,7 +42,7 @@
     <p>Like most websites, this site relies on third-party infrastructure that may observe standard web-request metadata:</p>
     <ul>
       <li><strong>Hosting (Vercel).</strong> Pages are served over HTTPS by our hosting provider, which may keep short-term server logs (such as IP addresses and request timestamps) for security and reliability purposes.</li>
-      <li><strong>Libraries (cdnjs / Cloudflare).</strong> The PDF-processing libraries are loaded from a public CDN; the CDN sees ordinary page-load requests as it would for any site.</li>
+      <li><strong>Libraries (cdnjs / Cloudflare and jsDelivr).</strong> The PDF-processing libraries are loaded from public CDNs. They see ordinary requests for scripts, fonts and decoder assets.</li>
       <li><strong>Analytics (Umami Cloud).</strong> The Umami script is loaded from cloud.umami.is and sends the anonymous usage counts described above. Umami stores them in aggregated form; no raw browsing profile is built.</li>
     </ul>
     <p>We do not combine this metadata with any personal information, because we do not hold any personal information about you.</p>
