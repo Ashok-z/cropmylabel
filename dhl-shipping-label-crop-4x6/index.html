@@ -50,7 +50,7 @@
 <body>
   <header class="site-header">
     <div class="nav-inner">
-      <a class="brand" href="/">ShipLabel<span>Crop</span></a>
+      <a class="brand" href="/">CropMy<span>Label</span></a>
       <nav class="nav-links" aria-label="Main">
         <a href="/">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
@@ -103,13 +103,23 @@
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
             <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
-            <div class="preview-wrap" id="previewWrap">
-              <canvas id="previewCanvas"></canvas>
-              <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
-                <span class="handle nw" data-corner="nw"></span>
-                <span class="handle ne" data-corner="ne"></span>
-                <span class="handle sw" data-corner="sw"></span>
-                <span class="handle se" data-corner="se"></span>
+            <div class="comparison">
+              <div>
+                <strong class="sheet-title">Original · adjust crop</strong>
+                <div class="preview-wrap" id="previewWrap">
+                  <canvas id="previewCanvas"></canvas>
+                  <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
+                    <span class="handle nw" data-corner="nw"></span>
+                    <span class="handle ne" data-corner="ne"></span>
+                    <span class="handle sw" data-corner="sw"></span>
+                    <span class="handle se" data-corner="se"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="result-sheet">
+                <strong class="sheet-title" id="resultTitle">Output · 4×6 in</strong>
+                <canvas id="resultCanvas" width="480" height="720" aria-label="Selected area fitted to the output paper"></canvas>
+                <div id="cropAdvice" class="hint"></div>
               </div>
             </div>
             <div class="btn-row">
@@ -179,11 +189,13 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>© 2026 ShipLabelCrop — free 4×6 shipping label tools.</span>
+      <span>© 2026 CropMyLabel — free 4×6 shipping label tools.</span>
       <nav aria-label="Footer">
         <a href="/">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
         <a href="/faq.html">FAQ</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
       </nav>
       <nav aria-label="Platform label guides">
         <span>Platform label guides:</span>

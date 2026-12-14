@@ -3,44 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vinted Shipping Label 4×6 — Crop Vinted Label PDFs Free</title>
-  <meta name="description" content="Crop your Vinted shipping label PDF to 4×6 inch for a thermal printer. Free in-browser tool for US Vinted sellers — no upload, no watermark, no sign-up.">
+  <title>Change a Vinted Shipping Label to 4×6 | CropMyLabel</title>
+  <meta name="description" content="Crop a Vinted shipping label from A4 or Letter to a 4×6 PDF. Preview the barcode and margins before printing. Free, no sign-up or upload.">
   <link rel="canonical" href="https://cropmylabel.com/vinted-shipping-label-4x6/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Vinted Shipping Label 4×6 — Free PDF Cropper">
-  <meta property="og:description" content="Turn a full-page Vinted label PDF into a print-ready 4×6 label for your thermal printer. Free, private, no watermark.">
+  <meta property="og:title" content="Change a Vinted Shipping Label to 4×6 | CropMyLabel">
+  <meta property="og:description" content="Crop a Vinted shipping label from A4 or Letter to a 4×6 PDF. Preview the barcode and margins before printing. Free, no sign-up or upload.">
   <meta property="og:url" content="https://cropmylabel.com/vinted-shipping-label-4x6/">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/assets/css/styles.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": "Which labels does Vinted give US sellers?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Vinted assigns the carrier per order, and its US integrated shipping options currently include USPS, FedEx and SpeedX (the list can change — see Vinted's ‘Shipping on Vinted’ help page). Whichever carrier your order uses, the prepaid label arrives as a PDF in the standard 4×6 inch label size, and this tool works with all of them — it finds the label area visually instead of relying on one carrier's layout." }
-      },
-      {
-        "@type": "Question",
-        "name": "My Vinted label PDF is a whole Letter page. Is that normal?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Yes. The PDF page is often Letter size even though the label on it is 4×6. This tool crops the page down to the label and exports a true 4×6 inch PDF." }
-      },
-      {
-        "@type": "Question",
-        "name": "Is it safe? The label has my home address on it.",
-        "acceptedAnswer": { "@type": "Answer", "text": "Nothing is uploaded. The cropping happens locally in your browser with JavaScript — the file never leaves your device, and there is no account, no watermark and nothing stored on a server." }
-      },
-      {
-        "@type": "Question",
-        "name": "The barcode looks small after printing. What went wrong?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Almost always scaling. Print the cropped PDF at exactly 100% with paper size 4×6, and turn off any 'Fit to page' option." }
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can I change a Vinted QR code to a printable label?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A drop-off QR code alone does not contain a printable label that this cropper can extract. Use the instructions for your order or open a printable label PDF if you have one."
       }
-    ]
-  }
+    },
+    {
+      "@type": "Question",
+      "name": "What if my PDF is already 4\u00d76?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If one label already fills a 4\u00d76 page, print the original at actual size. Cropping it again can remove useful white space around the barcode."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does my label still look small?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Check the output preview for a receipt or wide margins. Move the blue corners closer to the label, keep the barcode clear, and match the printer paper size to the PDF."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I print two labels from one sheet?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each sheet produces one output page. Select the first label and download it, then move the box to the other label and download again. Save the files separately."
+      }
+    }
+  ]
+}
   </script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -50,7 +62,7 @@
 <body>
   <header class="site-header">
     <div class="nav-inner">
-      <a class="brand" href="/">ShipLabel<span>Crop</span></a>
+      <a class="brand" href="/">CropMy<span>Label</span></a>
       <nav class="nav-links" aria-label="Main">
         <a href="/">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
@@ -61,29 +73,24 @@
 
   <main class="container">
     <section class="hero">
-      <h1>Crop Your Vinted Shipping Label to 4×6</h1>
-      <p class="lead">Sold an item on Vinted and got a label PDF that's sized for a full sheet of paper? Drop it in the tool below and turn it into a clean 4×6&nbsp;inch label that prints perfectly on a thermal printer.</p>
+      <h1>Change your Vinted label to 4×6</h1>
+      <p class="lead">Open your Vinted PDF, check the crop and download a label for your thermal printer.</p>
     </section>
 
-    <div class="privacy-banner" role="note">
-      <span class="lock" aria-hidden="true">🔒</span>
-      <div>
-        <strong>100% in your browser — files never leave your device.</strong>
-        No upload, no watermark, no account, free forever. Your labels stay private because they never touch our servers.
-      </div>
-    </div>
+    
 
     <section aria-label="Crop tool">
       <div id="emptyState">
         <div class="dropzone" id="dropZone" role="button" tabindex="0" aria-label="Upload a PDF shipping label">
-          <p class="dz-title">Drag &amp; drop your label PDFs here</p>
-          <p>or</p>
-          <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose PDF Files</button></p>
-          <p class="hint">Accepts .pdf — single or multi-page, one file or a whole batch at once. Works with Amazon, Etsy, eBay, Vinted, DHL, UPS, USPS and other carrier labels.</p>
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="28" height="38" rx="4"/><path d="M14 11h16M14 16h9M14 25v9m4-9v9m3-9v9m5-9v9m4-9v9"/></svg>
+          <p class="dz-title">Drop your label PDF here</p>
+          <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose Vinted PDF</button></p>
+          <p class="hint">You’ll need a printable PDF. A drop-off QR code alone won’t work.</p>
           <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
         </div>
       </div>
 
+      <p class="trust">Free · No watermark · PDFs stay on your device</p>
       <div id="toolUI" hidden>
         <div class="btn-row" role="toolbar" aria-label="Crop actions">
           <button class="btn" id="btnDetectAll" type="button">Auto-detect all pages</button>
@@ -103,13 +110,23 @@
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
             <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
-            <div class="preview-wrap" id="previewWrap">
-              <canvas id="previewCanvas"></canvas>
-              <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
-                <span class="handle nw" data-corner="nw"></span>
-                <span class="handle ne" data-corner="ne"></span>
-                <span class="handle sw" data-corner="sw"></span>
-                <span class="handle se" data-corner="se"></span>
+            <div class="comparison">
+              <div>
+                <strong class="sheet-title">Original · adjust crop</strong>
+                <div class="preview-wrap" id="previewWrap">
+                  <canvas id="previewCanvas"></canvas>
+                  <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
+                    <span class="handle nw" data-corner="nw"></span>
+                    <span class="handle ne" data-corner="ne"></span>
+                    <span class="handle sw" data-corner="sw"></span>
+                    <span class="handle se" data-corner="se"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="result-sheet">
+                <strong class="sheet-title" id="resultTitle">Output · 4×6 in</strong>
+                <canvas id="resultCanvas" width="480" height="720" aria-label="Selected area fitted to the output paper"></canvas>
+                <div id="cropAdvice" class="hint"></div>
               </div>
             </div>
             <div class="btn-row">
@@ -133,57 +150,37 @@
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
 
-    <section aria-label="Why Vinted labels need cropping">
-      <h2>Why Vinted label PDFs don't fit a 4×6 thermal printer</h2>
-      <p>When a buyer purchases your item on Vinted in the US, you receive a prepaid shipping label as a PDF, for whichever carrier Vinted assigned to the order. The label itself is the standard 4×6&nbsp;inch size, but the PDF page it arrives on usually isn't: it's often a full Letter page, with the label sitting in one part of the page and blank space (sometimes extra text) around it.</p>
-      <p>That mismatch is what causes the classic problems. Print the full page straight onto 4×6 label stock and the label comes out tiny in a corner, gets cut off at the edges, or shrinks so far that the barcode won't scan at drop-off. A 4×6 thermal printer — a Rollo, Dymo, Munbyn or similar — expects a 4×6 page. Cropping the PDF so the page <em>is</em> the label fixes all three problems at once.</p>
-    </section>
-
-    <section aria-label="How to crop a Vinted label">
-      <h2>How to crop a Vinted label to 4×6</h2>
+    <section>
+      <h2>How to print a Vinted label from A4 or Letter paper</h2>
+      <p>If you shrink an entire sheet to fit a thermal printer, the label shrinks along with the receipt and margins. Select just the shipping label before printing.</p>
       <ol class="tight">
-        <li><strong>Download the label PDF from Vinted.</strong> Open your sale, view the shipping label, and save the PDF to your computer or phone — don't print it yet.</li>
-        <li><strong>Drop the PDF into the cropper above.</strong> The tool runs entirely in your browser, so the name and address on your label are never uploaded anywhere.</li>
-        <li><strong>Check the blue crop box.</strong> The tool auto-detects the label area on the page. Make sure the whole label — addresses, postage marks and the full barcode — sits inside the box, and drag a corner dot if it needs adjusting.</li>
-        <li><strong>Keep the output size at 4×6&nbsp;in and download.</strong> If your label PDF has several pages, each page gets its own crop box, and blank pages can be skipped automatically.</li>
-        <li><strong>Print at 100% scale</strong> with the paper size set to 4×6&nbsp;in. No shrinking, no "fit to page" — the PDF is already the exact size of your label stock.</li>
+        <li>Save the printable PDF for your order. Open it above and compare the original sheet with the output preview.</li>
+        <li>Drag the blue corners to exclude the receipt. Keep the postage mark, addresses, routing codes and white space around every barcode. Rotate a sideways label before downloading.</li>
+        <li>Choose the paper in your printer. A 4×6 inch roll measures 101.6 × 152.4 mm. Choose 100 × 150 mm only for that exact stock.</li>
+        <li>Download the PDF and print at actual size (100%). Disable “Fit to page” and check the first print for clipped edges.</li>
       </ol>
-    </section>
-
-    <section aria-label="Vinted label FAQ">
       <h2>Vinted label questions</h2>
-
-      <div class="faq-item">
-        <h2>Which labels does Vinted give US sellers?</h2>
-        <div class="a"><p>Vinted assigns the carrier per order, and its US integrated shipping options currently include USPS, FedEx and SpeedX (the list can change — see <a href="https://www.vinted.com/help/313/234-what-are-the-available-postage-options" rel="noopener" target="_blank">Vinted's "Shipping on Vinted" help page</a>). Whichever carrier your order uses, the prepaid label arrives as a PDF in the standard 4×6&nbsp;inch label size, and this tool works with all of them — it finds the label area visually instead of relying on one carrier's layout.</p></div>
-      </div>
-
-      <div class="faq-item">
-        <h2>My Vinted label PDF is a whole Letter page. Is that normal?</h2>
-        <div class="a"><p>Yes. The PDF page is often Letter size even though the label on it is 4×6. That's exactly what this tool fixes: it crops the page down to the label and exports a true 4×6&nbsp;inch PDF.</p></div>
-      </div>
-
-      <div class="faq-item">
-        <h2>Is it safe? The label has my home address on it.</h2>
-        <div class="a"><p>Nothing is uploaded. The cropping happens locally in your browser with JavaScript — the file never leaves your device, and there's no account, no watermark and nothing stored on a server.</p></div>
-      </div>
-
-      <div class="faq-item">
-        <h2>The barcode looks small after printing. What went wrong?</h2>
-        <div class="a"><p>Almost always scaling. Print the cropped PDF at exactly 100% with paper size 4×6, and turn off any "Fit to page" option. Our <a href="/how-to.html">thermal printing guide</a> covers the other common causes.</p></div>
-      </div>
-
-      <p>Shipping with a different carrier? See the <a href="/dhl-shipping-label-crop-4x6/">DHL label crop guide</a> or the <a href="/royal-mail-click-drop-label-4x6/">Royal Mail Click &amp; Drop guide</a> — the same free tool handles any PDF label. More answers in the <a href="/faq.html">FAQ</a>, and the general tool lives on the <a href="/">homepage</a>.</p>
+      <h3>Can I change a Vinted QR code to a printable label?</h3>
+      <p>A drop-off QR code alone does not contain a printable label that this cropper can extract. Use the instructions for your order or open a printable label PDF if you have one.</p>
+      <h3>What if my PDF is already 4×6?</h3>
+      <p>If one label already fills a 4×6 page, print the original at actual size. Cropping it again can remove useful white space around the barcode.</p>
+      <h3>Why does my label still look small?</h3>
+      <p>Check the output preview for a receipt or wide margins. Move the blue corners closer to the label, keep the barcode clear, and match the printer paper size to the PDF.</p>
+      <h3>Can I print two labels from one sheet?</h3>
+      <p>Each sheet produces one output page. Select the first label and download it, then move the box to the other label and download again. Save the files separately.</p>
+      <p>For more help, see the <a href="/how-to.html">thermal printing guide</a> or use the <a href="/">general PDF label cropper</a>.</p>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>© 2026 ShipLabelCrop — free 4×6 shipping label tools.</span>
+      <span>© 2026 CropMyLabel — free 4×6 shipping label tools.</span>
       <nav aria-label="Footer">
         <a href="/">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
         <a href="/faq.html">FAQ</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
       </nav>
       <nav aria-label="Platform label guides">
         <span>Platform label guides:</span>

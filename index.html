@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Free Shipping Label Cropper — Crop PDF Labels to 4×6 for Thermal Printers</title>
-  <meta name="description" content="Free online tool to crop A4/Letter shipping label PDFs to 4×6 inch for thermal printers. 100% in your browser — no upload, no watermark, no sign-up.">
+  <title>Free 4×6 Shipping Label Cropper for PDF Files | CropMyLabel</title>
+  <meta name="description" content="Crop A4 or Letter shipping labels to 4×6 inches or 100 × 150 mm. Preview each label and download a PDF in your browser. Free, no watermark.">
   <link rel="canonical" href="https://cropmylabel.com/">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Free Shipping Label Cropper — Crop PDF Labels to 4×6">
-  <meta property="og:description" content="Crop A4/Letter shipping label PDFs to 4×6 inch for thermal printers. Free forever, no upload, no watermark — everything runs in your browser.">
+  <meta property="og:title" content="Free 4×6 Shipping Label Cropper for PDF Files | CropMyLabel">
+  <meta property="og:description" content="Crop A4 or Letter shipping labels to 4×6 inches or 100 × 150 mm. Preview each label and download a PDF in your browser. Free, no watermark.">
   <meta property="og:url" content="https://cropmylabel.com/">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/assets/css/styles.css">
@@ -18,7 +18,7 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "ShipLabelCrop — Free 4×6 Shipping Label Cropper",
+    "name": "CropMyLabel — Free 4×6 Shipping Label Cropper",
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Web",
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -33,7 +33,7 @@
 <body>
   <header class="site-header">
     <div class="nav-inner">
-      <a class="brand" href="/">ShipLabel<span>Crop</span></a>
+      <a class="brand" href="/">CropMy<span>Label</span></a>
       <nav class="nav-links" aria-label="Main">
         <a href="/" aria-current="page">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
@@ -44,29 +44,24 @@
 
   <main class="container">
     <section class="hero">
-      <h1>Crop Shipping Labels to 4×6 — Free, In Your Browser</h1>
-      <p class="lead">Upload any A4 or Letter shipping label PDF. We auto-detect the label, you fine-tune the crop box, and you download a print-ready 4×6&nbsp;inch PDF for your thermal printer.</p>
+      <h1>Crop shipping labels to 4×6</h1>
+      <p class="lead">Turn an A4 or Letter PDF into a 4×6 inch or 100 × 150 mm label. Check the result before you print.</p>
     </section>
 
-    <div class="privacy-banner" role="note">
-      <span class="lock" aria-hidden="true">🔒</span>
-      <div>
-        <strong>100% in your browser — files never leave your device.</strong>
-        No upload, no watermark, no account, free forever. Your labels stay private because they never touch our servers.
-      </div>
-    </div>
+    
 
     <section aria-label="Crop tool">
       <div id="emptyState">
         <div class="dropzone" id="dropZone" role="button" tabindex="0" aria-label="Upload a PDF shipping label">
-          <p class="dz-title">Drag &amp; drop your label PDFs here</p>
-          <p>or</p>
-          <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose PDF Files</button></p>
-          <p class="hint">Accepts .pdf — single or multi-page, one file or a whole batch at once. Works with Amazon, Etsy, eBay, Vinted, DHL, UPS, USPS and other carrier labels.</p>
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="3" width="28" height="38" rx="4"/><path d="M14 11h16M14 16h9M14 25v9m4-9v9m3-9v9m5-9v9m4-9v9"/></svg>
+          <p class="dz-title">Drop your label PDF here</p>
+          <p><button class="btn primary" id="browseBtn" type="button" disabled>Choose PDF files</button></p>
+          <p class="hint">Choose one PDF or several. Each sheet exports as one page.</p>
           <input type="file" id="fileInput" accept=".pdf,application/pdf" multiple hidden>
         </div>
       </div>
 
+      <p class="trust">Free · No watermark · PDFs stay on your device</p>
       <div id="toolUI" hidden>
         <div class="btn-row" role="toolbar" aria-label="Crop actions">
           <button class="btn" id="btnDetectAll" type="button">Auto-detect all pages</button>
@@ -86,13 +81,23 @@
             </div>
             <p class="page-hint" id="pageHint" role="status" aria-live="polite"></p>
             <label class="review-label" id="reviewLabel" hidden><input type="checkbox" id="reviewCheck"> I checked this sheet and want to export the selected area as one page.</label>
-            <div class="preview-wrap" id="previewWrap">
-              <canvas id="previewCanvas"></canvas>
-              <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
-                <span class="handle nw" data-corner="nw"></span>
-                <span class="handle ne" data-corner="ne"></span>
-                <span class="handle sw" data-corner="sw"></span>
-                <span class="handle se" data-corner="se"></span>
+            <div class="comparison">
+              <div>
+                <strong class="sheet-title">Original · adjust crop</strong>
+                <div class="preview-wrap" id="previewWrap">
+                  <canvas id="previewCanvas"></canvas>
+                  <div class="crop-overlay" id="cropOverlay" aria-label="Crop area">
+                    <span class="handle nw" data-corner="nw"></span>
+                    <span class="handle ne" data-corner="ne"></span>
+                    <span class="handle sw" data-corner="sw"></span>
+                    <span class="handle se" data-corner="se"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="result-sheet">
+                <strong class="sheet-title" id="resultTitle">Output · 4×6 in</strong>
+                <canvas id="resultCanvas" width="480" height="720" aria-label="Selected area fitted to the output paper"></canvas>
+                <div id="cropAdvice" class="hint"></div>
               </div>
             </div>
             <div class="btn-row">
@@ -121,7 +126,7 @@
       <div class="steps">
         <div class="step">
           <span class="n">1</span>
-          <h3>Upload your label PDF</h3>
+          <h3>Choose your label PDF</h3>
           <p>Drag in the A4 or Letter PDF you downloaded from your marketplace or carrier. Nothing is uploaded — it stays on your device.</p>
         </div>
         <div class="step">
@@ -135,17 +140,19 @@
           <p>Get a print-ready 4×6&nbsp;inch PDF and print it at 100% scale with paper size set to 4×6&nbsp;in (101.6×152.4&nbsp;mm).</p>
         </div>
       </div>
-      <p>New to thermal printing? Read the <a href="/how-to.html">step-by-step guide to printing shipping labels on a 4×6 thermal printer</a>, including fixes for labels that print too small or barcodes that won't scan.</p>
+      <p>Selling on <a href="/vinted-shipping-label-4x6/">Vinted</a>? Check how to crop a full-page label. New to thermal printing? Read the <a href="/how-to.html">step-by-step guide to printing shipping labels on a 4×6 thermal printer</a>, including fixes for labels that print too small or barcodes that won't scan.</p>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>© 2026 ShipLabelCrop — free 4×6 shipping label tools.</span>
+      <span>© 2026 CropMyLabel — free 4×6 shipping label tools.</span>
       <nav aria-label="Footer">
         <a href="/">Crop Tool</a>
         <a href="/how-to.html">How-To Guide</a>
         <a href="/faq.html">FAQ</a>
+        <a href="/privacy.html">Privacy</a>
+        <a href="/terms.html">Terms</a>
       </nav>
       <nav aria-label="Platform label guides">
         <span>Platform label guides:</span>

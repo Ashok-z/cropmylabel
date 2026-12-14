@@ -9,10 +9,11 @@ let pdfjsLib;
   var $ = function (id) { return document.getElementById(id); };
 
   // ---- usage analytics (Umami, privacy-friendly) ----
-  // Events carry aggregate counts and paper sizes only —
+  // Events carry counts, paper sizes and fixed action or error categories —
   // never file names, page content, or anything from the user's PDFs.
   function track(name, data) {
     try {
+      if (!['cropmylabel.com', 'www.cropmylabel.com'].includes(location.hostname)) return;
       if (window.umami && typeof window.umami.track === 'function') {
         window.umami.track(name, data);
       }
@@ -83,6 +84,10 @@ let pdfjsLib;
     state.loaders.forEach(task => task.destroy().catch(() => {}));
     disposePrintFrame();
     state.loaders = [];
+    for (const id of ['previewCanvas', 'resultCanvas']) {
+      const canvas = $(id);
+      if (canvas) canvas.width = canvas.width;
+    }
     state.pages = [];
     state.current = 0;
     state.srcSeq = 0;
@@ -440,6 +445,7 @@ let pdfjsLib;
   // ---------------- page list + preview ----------------
   function renderPageList() {
     var list = $('pageList');
+    list.closest('.tool-layout').classList.toggle('single', state.pages.length === 1);
     list.innerHTML = '';
     state.pages.forEach(function (p, idx) {
       var b = document.createElement('button');
@@ -530,6 +536,32 @@ let pdfjsLib;
     o.style.top = (r.y * 100) + '%';
     o.style.width = (r.w * 100) + '%';
     o.style.height = (r.h * 100) + '%';
+    drawResult();
+  }
+
+  // Reuse the displayed page while dragging. Export still renders from the PDF.
+  function drawResult() {
+    const dst = $('resultCanvas');
+    const p = state.pages[state.current];
+    if (!dst || !p || !p.wPt) return;
+    const src = $('previewCanvas');
+    const r = p.rect;
+    const fit = placement({width:p.wPt, height:p.hPt}, r, dst.width, dst.height);
+    const ctx = dst.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, dst.width, dst.height);
+    ctx.drawImage(src, r.x * src.width, r.y * src.height, r.w * src.width, r.h * src.height,
+      fit.left, fit.top, fit.width, fit.height);
+    $('resultTitle').textContent = 'Output · ' + ($('sizeSelect').value === '4x6' ? '4×6 in' : '100 × 150 mm');
+    const advice = $('cropAdvice');
+    const small = fit.width < dst.width * 0.8 || fit.height < dst.height * 0.8;
+    advice.classList.toggle('attention', !p.blank && (small || (p.multi && !p.reviewed)));
+    if (p.blank) advice.textContent = $('skipBlank').checked ? 'Skipped on export.' : 'Blank page included.';
+    else if (p.multi && !p.reviewed) advice.textContent = 'Select one label and confirm the box above.';
+    else if (small) advice.textContent = r.w * p.wPt > r.h * p.hPt ?
+      'Sideways label? Rotate it to use more of the paper.' :
+      'Large margins. Check for a receipt or extra space inside the box.';
+    else advice.textContent = 'Check all four edges and leave white space around the barcode.';
   }
 
   function clampRect(r) {
@@ -552,7 +584,7 @@ let pdfjsLib;
     }
 
     overlay.addEventListener('pointerdown', function (e) {
-      if (!state.pages.length) return;
+      if (!state.pages.length || !e.isPrimary) return;
       e.preventDefault();
       var r = state.pages[state.current].rect;
       var corner = e.target.getAttribute && e.target.getAttribute('data-corner');
@@ -572,7 +604,7 @@ let pdfjsLib;
     });
 
     overlay.addEventListener('pointermove', function (e) {
-      if (!drag) return;
+      if (!drag || !e.isPrimary) return;
       var r = state.pages[state.current].rect;
       var b = wrap.getBoundingClientRect();
       if (drag.mode === 'move') {
@@ -606,7 +638,16 @@ let pdfjsLib;
       drawOverlay();
     });
 
-    function endDrag() { drag = null; }
+    function endDrag(e) {
+      if (!drag || !e.isPrimary) return;
+      const page = state.pages[state.current];
+      if (page && e.type === 'pointerup' && ['x','y','w','h'].some(k => page.rect[k] !== drag.rect[k])) {
+        track('crop_adjust', {action: drag.mode});
+      }
+      drag = null;
+      updatePageHint();
+      drawResult();
+    }
     overlay.addEventListener('pointerup', endDrag);
     overlay.addEventListener('pointercancel', endDrag);
   }
@@ -689,6 +730,7 @@ let pdfjsLib;
     $('reviewCheck').addEventListener('change', () => {
       state.pages[state.current].reviewed = $('reviewCheck').checked;
       renderPageList();
+      drawResult();
     });
     onAction('btnDetectAll', async function () {
       if (!state.pages.length) return;
@@ -715,6 +757,7 @@ let pdfjsLib;
       setStatus('Rotating page ' + (state.current + 1) + '…');
       p.thumb = await renderThumb(p.page, angle);
       p.rot = angle;
+      track('crop_adjust', {action:'rotate'});
       p.autoTurned = false;
       p.rect = turnClockwise(p.rect);
       renderPageList();
@@ -731,8 +774,14 @@ let pdfjsLib;
       });
       renderPageList();
       updatePageHint();
+      track('crop_adjust', {action:'copy_all'});
+      drawResult();
       setStatus('This page\u2019s crop box was copied to all pages.');
     });
+
+    function exportError(action, reason) {
+      track('export_error', {action, reason, size:outSize().shortName});
+    }
 
     onExport('btnDownload', async function () {
       var btn = $('btnDownload');
@@ -749,6 +798,7 @@ let pdfjsLib;
         setStatus('Done \u2014 ' + fname + ' downloaded (' + n + ' page' + (n === 1 ? '' : 's') +
           '). Print it at 100% scale on ' + sz.paperName + ' paper.');
       } catch (e) {
+        exportError('pdf', /blank/.test(e?.message || '') ? 'blank' : 'build');
         if (e && /blank/.test(e.message || '')) {
           setStatus('All pages are blank \u2014 nothing to export.', true);
         } else {
@@ -800,6 +850,7 @@ let pdfjsLib;
           setStatus('Done \u2014 ' + zname + ' downloaded (' + order.length +
             ' cropped PDFs, ' + work.length + ' page' + (work.length === 1 ? '' : 's') + ' total).');
         } catch (e) {
+          exportError('zip', /blank/.test(e?.message || '') ? 'blank' : 'build');
           if (e && /blank/.test(e.message || '')) {
             setStatus('All pages are blank \u2014 nothing to export.', true);
           } else {
@@ -819,7 +870,11 @@ let pdfjsLib;
         setStatus('Preparing print\u2026');
         const sz = outSize();
         const pages = exportPages();
-        if (!pages.length) return setStatus('All pages are blank — nothing to print.', true);
+        if (!pages.length) {
+          exportError('print','blank');
+          return setStatus('All pages are blank — nothing to print.', true);
+        }
+        track('print_request', {pages:pages.length, size:sz.shortName});
         const bytes = await buildOutputPdf(pages, sz);
         disposePrintFrame();
         const frame = document.createElement('iframe');
@@ -833,12 +888,14 @@ let pdfjsLib;
             frame.contentWindow.print();
             setStatus('Print at 100% on ' + sz.paperName + ' paper. If no dialog appeared, download the PDF.');
           } catch (e) {
+            exportError('print','dialog');
             setStatus('Print preview blocked. Download the PDF and print at 100% on ' + sz.paperName + ' paper.', true);
           }
         };
         frame.src = URL.createObjectURL(new Blob([bytes], {type: 'application/pdf'}));
         document.body.appendChild(frame);
       } catch (e) {
+        exportError('print','build');
         setStatus('Could not prepare the print. Please try downloading the PDF.', true);
       } finally {
         btn.disabled = false;
@@ -853,12 +910,14 @@ let pdfjsLib;
     var sel = $('sizeSelect');
     function sync() {
       var sz = outSize();
+      drawResult();
       $('outputHint').textContent = sz.hint;
       $('btnDownload').textContent = 'Download ' + sz.shortName + ' PDF';
     }
     sel.addEventListener('change', () => { sync(); setStatus(''); });
     $('skipBlank').addEventListener('change', () => {
       updatePageHint();
+      drawResult();
       setStatus($('skipBlank').checked ? 'Blank pages will be skipped.' : 'Blank pages will be included.');
     });
     sync();
