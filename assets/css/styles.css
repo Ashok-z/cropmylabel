@@ -1,4 +1,4 @@
-/* ShipLabelCrop — shared stylesheet. System font stack, light theme, one accent. */
+/* CropMyLabel — shared stylesheet. System font stack, light theme, one accent. */
 :root {
   --accent: #1d4ed8;
   --accent-dark: #1e40af;
@@ -305,4 +305,55 @@ ul.tight li, ol.tight li { margin-bottom: 0.5rem; }
 .preview-meta { flex-wrap: wrap; }
 @media (max-width: 720px) {
   .tool-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.footer-inner nav { flex-wrap: wrap; gap: .5rem 1rem; }
+.brand { letter-spacing: -.045em; font-size: 1.3rem; }
+.hero h1 { font-size: clamp(1.85rem, 4vw, 2.65rem); letter-spacing: -.04em; }
+.dropzone svg { color: var(--accent); }
+.dropzone:has(svg) { margin: .75rem auto; padding: 1.75rem 1rem; background: #f5f9ff; }
+.dropzone:has(svg):hover, .dropzone.drag { background: #eaf2ff; }
+.dropzone .btn { margin: .45rem 0; }
+.trust { text-align: center; color: var(--muted); font-size: .9rem; }
+#emptyState[hidden] + .trust { display: none; }
+.tool-layout.single { grid-template-columns: minmax(0,1fr); }
+.single > div:first-child { display: none; }
+.comparison {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+  gap: 1.4rem;
+  background: #f1f5f9;
+  border-radius: 12px;
+  padding: 1rem;
+  align-items: start;
+}
+.sheet-title { display: block; margin-bottom: .65rem; font-size: .92rem; }
+.result-sheet { position: sticky; top: 5.5rem; }
+#resultCanvas { display: block; width: 100%; height: auto; box-shadow: 0 2px 8px #0f172a18; }
+#cropAdvice { margin-top: .8rem; }
+#cropAdvice.attention { color: #92400e; font-weight: 600; }
+.status { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .handle::after { content: ''; position: absolute; inset: -10px; }
+  .btn, select { min-height: 44px; font-size: 1rem; }
+  .review-label { touch-action: manipulation; }
+}
+@media (max-width: 860px) {
+  .comparison { grid-template-columns: minmax(0,1fr); gap: .9rem; padding: .7rem; }
+  .result-sheet { position: static; display: grid; grid-template-columns: 43% 1fr; column-gap: .9rem; }
+  .result-sheet strong { grid-column: 1/-1; }
+  #cropAdvice { margin: 0; }
+}
+@media (max-width: 600px) {
+  main.container { padding-top: 1rem; }
+  .hero { padding: .9rem 0 0; }
+  .hero p.lead { font-size: 1rem; }
+  .nav-inner { flex-wrap: wrap; gap: .3rem .65rem; padding: .6rem .9rem; }
+  .nav-links { gap: .7rem; flex-wrap: wrap; }
+  .nav-links a { font-size: .85rem; }
+  .btn-row .btn { flex: 1 1 42%; padding: .65rem .45rem; }
+  #btnDownload { flex-basis: 100%; }
+  .export-opts select { max-width: 100%; }
+  .review-label input { width: 1.25rem; height: 1.25rem; vertical-align: middle; }
+  .comparison { padding: .6rem; }
 }
